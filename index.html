@@ -26,6 +26,11 @@
 
 <a class="skip" href="#main">跳到正文</a>
 
+<!-- 滚动进度条 -->
+<div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
+<!-- 光标光晕 -->
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
 <!-- ============ 顶栏 ============ -->
 <header class="site-head">
   <div class="wrap head-inner">
@@ -55,13 +60,20 @@
 
   <!-- ============ 首屏 ============ -->
   <section class="hero" id="top">
+    <!-- 动态背景：流动的七巧板几何（Canvas）+ 两团缓慢呼吸的环境光 -->
+    <div class="hero-bg" aria-hidden="true">
+      <span class="aurora aurora--1"></span>
+      <span class="aurora aurora--2"></span>
+      <canvas class="hero-canvas" id="heroCanvas"></canvas>
+      <span class="hero-grain"></span>
+    </div>
     <div class="wrap hero-grid">
       <div class="hero-copy">
         <p class="eyebrow">本地运行的 AI 工作台 <span class="sep">/</span> 五个平台</p>
-        <h1>把 AI 装进<br>自己的电脑<span class="period">。</span></h1>
+        <h1><span class="line"><span class="line-in">把 AI 装进</span></span><span class="line"><span class="line-in">自己的电脑<span class="period">。</span></span></span></h1>
         <p class="lede">模型、对话、记忆和工作痕迹都留在你的设备上。它有一台真实的 Linux 沙箱，能装依赖、跑命令、把跑出来的结果交给你，而不是只在聊天框里演示一遍。</p>
         <div class="hero-cta">
-          <a class="btn-solid" href="#download">下载最新版 <span aria-hidden="true">→</span></a>
+          <a class="btn-solid" href="#download" data-magnetic>下载最新版 <span aria-hidden="true">→</span></a>
           <a class="btn-text" href="#capabilities">先看看它能做什么</a>
         </div>
         <dl class="hero-facts">
@@ -70,8 +82,11 @@
           <div><dt>平台</dt><dd>桌面、手机，共五个</dd></div>
         </dl>
       </div>
-      <figure class="hero-fig">
-        <img src="assets/photos/desk-code.webp" alt="明亮的工作台上，一台笔记本电脑屏幕里显示着代码" width="1800" height="1198" fetchpriority="high">
+      <figure class="hero-fig" data-tilt>
+        <span class="fig-frame">
+          <img src="assets/photos/desk-code.webp" alt="明亮的工作台上，一台笔记本电脑屏幕里显示着代码" width="1800" height="1198" fetchpriority="high" data-parallax="0.06">
+          <span class="fig-sheen" aria-hidden="true"></span>
+        </span>
         <figcaption>真实工作台实拍 <span class="sep">·</span> 图片来源 Unsplash</figcaption>
       </figure>
     </div>
@@ -80,11 +95,37 @@
   <!-- ============ 整幅照片 ============ -->
   <section class="band" aria-label="关于这台工作台">
     <figure class="band-fig">
-      <img src="assets/photos/terminal.webp" alt="安静的房间里，桌面上的电脑屏幕显示着终端与代码，窗外光线落在墙上" width="1600" height="900" loading="lazy">
+      <img src="assets/photos/terminal.webp" alt="安静的房间里，桌面上的电脑屏幕显示着终端与代码，窗外光线落在墙上" width="1600" height="900" loading="lazy" data-parallax="0.12">
       <figcaption>图片来源 Unsplash</figcaption>
     </figure>
     <div class="wrap band-quote">
       <p>它不是又一个聊天窗口。<br>是一台你自己的 Linux 电脑，只是刚好会说话。</p>
+    </div>
+  </section>
+
+  <!-- ============ 数字条 ============ -->
+  <section class="stats" aria-label="关键事实">
+    <div class="wrap stats-grid">
+      <div class="stat">
+        <span class="stat-num" data-count="5" data-suffix="">0</span>
+        <span class="stat-unit">个平台</span>
+        <span class="stat-desc">Windows / macOS / Linux / Android / iOS</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" data-count="0" data-suffix="">0</span>
+        <span class="stat-unit">次上传</span>
+        <span class="stat-desc">对话、记忆与文件只写本机磁盘</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num" data-count="100" data-suffix="%">0</span>
+        <span class="stat-unit">本地推理</span>
+        <span class="stat-desc">端侧 GGUF 量化模型，断网可用</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num stat-num--inf" aria-label="无穷">∞</span>
+        <span class="stat-unit">种拼法</span>
+        <span class="stat-desc">七块基本图形，工具随你组合</span>
+      </div>
     </div>
   </section>
 
@@ -317,5 +358,6 @@
 </footer>
 
 <script src="app.js"></script>
+<script src="motion.js"></script>
 </body>
 </html>
