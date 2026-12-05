@@ -81,10 +81,17 @@
     <nav class="head-nav" id="nav" aria-label="主导航">
       <a href="#about">写在前面</a>
       <a href="#capabilities">它能做什么</a>
+      <a href="#how">工作原理</a>
+      <a href="#compare">本地 vs 云端</a>
+      <a href="#lab">玻璃实验室</a>
       <a href="#download">下载</a>
       <a href="#faq">常见问题</a>
     </nav>
     <div class="head-actions">
+      <button class="cmdk-btn" id="cmdkOpen" type="button" aria-label="打开命令面板" title="命令面板 (Ctrl/⌘ K)">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.6 15.6L20 20"/></svg>
+        <kbd>⌘K</kbd>
+      </button>
       <button class="theme-btn" id="themeToggle" type="button" aria-label="切换深浅主题" aria-pressed="true" title="切换深浅主题">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
       </button>
@@ -106,8 +113,8 @@
         <h1><span class="line"><span class="line-in">把 AI 装进</span></span><span class="line"><span class="line-in">自己的电脑<span class="period">。</span></span></span></h1>
         <p class="lede">模型、对话、记忆和工作痕迹都留在你的设备上。它有一台真实的 Linux 沙箱，能装依赖、跑命令、把跑出来的结果交给你，而不是只在聊天框里演示一遍。</p>
         <div class="hero-cta">
-          <a class="btn-solid" href="#download">下载最新版 <span aria-hidden="true">→</span></a>
-          <a class="btn-ghost" href="#capabilities">先看看它能做什么</a>
+          <a class="btn-solid" href="#download" data-magnetic="0.26">下载最新版 <span aria-hidden="true">→</span></a>
+          <a class="btn-ghost" href="#capabilities" data-magnetic="0.2">先看看它能做什么</a>
         </div>
         <dl class="hero-facts">
           <div><dt>推理</dt><dd>在本机完成，断网可用</dd></div>
@@ -125,46 +132,47 @@
             <span class="demo-badge"><i aria-hidden="true"></i>本机推理</span>
           </div>
           <div class="demo-body">
-            <div class="bubble bubble--me">帮我把这个仓库跑起来</div>
-            <div class="bubble bubble--ai">我在沙箱里执行，输出和退出码如实回显。</div>
-            <div class="term" id="demoTerm" aria-label="沙箱终端输出示例">
-              <div class="term-line"><span class="p">$</span>git clone ./tangram-agent</div>
-              <div class="term-line"><span class="p">$</span>npm install</div>
-              <div class="term-line"><span class="p">$</span>npm run dev</div>
-              <div class="term-line"><span class="ok">✓</span>已启动 <span class="dim">· exit 0 · 12.4s</span></div>
-            </div>
+            <div class="bubble bubble--me" id="demoAsk">帮我把这个仓库跑起来</div>
+            <div class="bubble bubble--ai" id="demoReply">我在沙箱里执行，输出和退出码如实回显。</div>
+            <div class="term" id="demoTerm" aria-label="沙箱终端输出示例"></div>
           </div>
-          <div class="demo-foot">
-            <span class="chip chip--on">GGUF · 端侧</span>
-            <span class="chip">Linux 沙箱</span>
-            <span class="chip">断网可用</span>
+          <!-- 场景切换：点下面的标签换一段真实流程 -->
+          <div class="demo-foot" role="tablist" aria-label="演示场景">
+            <button type="button" class="chip chip--on" role="tab" aria-selected="true" data-scene="run">跑起来</button>
+            <button type="button" class="chip" role="tab" aria-selected="false" data-scene="test">跑测试</button>
+            <button type="button" class="chip" role="tab" aria-selected="false" data-scene="model">换模型</button>
+            <button type="button" class="chip" role="tab" aria-selected="false" data-scene="fail">失败也直说</button>
+            <button type="button" class="demo-copy" id="demoCopy" aria-label="复制这段命令" title="复制命令">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+            </button>
           </div>
         </div>
         <figcaption>本机推理与沙箱执行的真实流程示意</figcaption>
       </figure>
     </div>
+    <div class="scroll-cue" aria-hidden="true"><span>向下</span><i></i></div>
   </section>
 
   <!-- ============ 数字条 ============ -->
   <section class="stats" aria-label="关键事实">
     <div class="wrap stats-grid">
       <div class="stat glass">
-        <span class="stat-num" data-count="5" data-suffix="">0</span>
+        <svg class="stat-ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="stat-ring-bg" cx="23" cy="23" r="19"/><circle class="stat-ring-fg" cx="23" cy="23" r="19" pathLength="100" data-ring="100"/></svg><span class="stat-num" data-count="5" data-suffix="">0</span>
         <span class="stat-unit">个平台</span>
         <span class="stat-desc">Windows / macOS / Linux / Android / iOS</span>
       </div>
       <div class="stat glass">
-        <span class="stat-num" data-count="0" data-suffix="">0</span>
+        <svg class="stat-ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="stat-ring-bg" cx="23" cy="23" r="19"/><circle class="stat-ring-fg" cx="23" cy="23" r="19" pathLength="100" data-ring="0"/></svg><span class="stat-num" data-count="0" data-suffix="">0</span>
         <span class="stat-unit">次上传</span>
         <span class="stat-desc">对话、记忆与文件只写本机磁盘</span>
       </div>
       <div class="stat glass">
-        <span class="stat-num" data-count="100" data-suffix="%">0</span>
+        <svg class="stat-ring" viewBox="0 0 46 46" aria-hidden="true"><circle class="stat-ring-bg" cx="23" cy="23" r="19"/><circle class="stat-ring-fg" cx="23" cy="23" r="19" pathLength="100" data-ring="100"/></svg><span class="stat-num" data-count="100" data-suffix="%">0</span>
         <span class="stat-unit">本地推理</span>
         <span class="stat-desc">端侧 GGUF 量化模型，断网可用</span>
       </div>
       <div class="stat glass">
-        <span class="stat-num stat-num--inf" aria-label="无穷">∞</span>
+        <svg class="stat-ring stat-ring--inf" viewBox="0 0 46 46" aria-hidden="true"><circle class="stat-ring-bg" cx="23" cy="23" r="19"/><circle class="stat-ring-fg" cx="23" cy="23" r="19" pathLength="100" data-ring="100"/></svg><span class="stat-num stat-num--inf" aria-label="无穷">∞</span>
         <span class="stat-unit">种拼法</span>
         <span class="stat-desc">七块基本图形，工具随你组合</span>
       </div>
@@ -209,7 +217,7 @@
       </div>
 
       <div class="cap-grid">
-        <article class="cap-card glass">
+        <article class="cap-card glass spot">
           <span class="fig-frame">
             <img src="assets/photos/code-close.webp" alt="屏幕上代码编辑器的近距离实拍" width="1400" height="935" loading="lazy">
             <span class="fig-sheen" aria-hidden="true"></span>
@@ -222,7 +230,7 @@
           <figcaption>图片来源 Unsplash</figcaption>
         </article>
 
-        <article class="cap-card glass">
+        <article class="cap-card glass spot">
           <span class="fig-frame">
             <img src="assets/photos/typing.webp" alt="双手在笔记本电脑键盘上打字的特写" width="1600" height="1065" loading="lazy">
             <span class="fig-sheen" aria-hidden="true"></span>
@@ -235,7 +243,7 @@
           <figcaption>图片来源 Unsplash</figcaption>
         </article>
 
-        <article class="cap-card glass">
+        <article class="cap-card glass spot">
           <span class="fig-frame">
             <img src="assets/photos/macbook.webp" alt="木质桌面上摊开的一台笔记本电脑，旁边有一小盆植物" width="1400" height="933" loading="lazy">
             <span class="fig-sheen" aria-hidden="true"></span>
@@ -248,7 +256,7 @@
           <figcaption>图片来源 Unsplash</figcaption>
         </article>
 
-        <article class="cap-card glass">
+        <article class="cap-card glass spot">
           <span class="fig-frame">
             <img src="assets/photos/people.webp" alt="几个人围坐在一起，看着笔记本电脑讨论，气氛轻松" width="1400" height="933" loading="lazy">
             <span class="fig-sheen" aria-hidden="true"></span>
@@ -264,11 +272,307 @@
     </div>
   </section>
 
+  <!-- ============ 工作原理：一次提问在本机怎么走 ============ -->
+  <section class="section" id="how">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">03</span>
+        <h2 data-split data-split-step="38">一次提问在本机怎么走</h2>
+        <span class="sec-en">How it works</span>
+      </div>
+      <p class="how-lead">从你按下回车到拿到答案，中间只有四步，而且全部发生在你的设备上。点任意一步看它具体做了什么。</p>
+
+      <div class="how-card glass">
+        <!-- 链路图：SVG 描边动画 + 数据点流动 -->
+        <div class="how-flow" aria-hidden="true">
+          <svg class="how-svg" viewBox="0 0 1000 200" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <linearGradient id="howLine" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="var(--accent)"/>
+                <stop offset="50%" stop-color="var(--accent-2)"/>
+                <stop offset="100%" stop-color="var(--accent-4)"/>
+              </linearGradient>
+              <radialGradient id="howGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="var(--accent)" stop-opacity=".55"/>
+                <stop offset="100%" stop-color="var(--accent)" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- 底线（未点亮） -->
+            <path class="how-track" d="M 90 100 C 250 40, 330 160, 500 100 S 750 40, 910 100"/>
+            <!-- 点亮线：stroke-dashoffset 由 JS 按滚动进度驱动 -->
+            <path class="how-live" id="howLive" d="M 90 100 C 250 40, 330 160, 500 100 S 750 40, 910 100" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+            <!-- 流动的数据点 -->
+            <circle class="how-dot" r="5" cx="0" cy="0">
+              <animateMotion dur="5.5s" repeatCount="indefinite" path="M 90 100 C 250 40, 330 160, 500 100 S 750 40, 910 100"/>
+            </circle>
+            <circle class="how-dot how-dot--2" r="4" cx="0" cy="0">
+              <animateMotion dur="5.5s" begin="2.7s" repeatCount="indefinite" path="M 90 100 C 250 40, 330 160, 500 100 S 750 40, 910 100"/>
+            </circle>
+            <!-- 四个节点 -->
+            <g class="how-node" data-step="0" transform="translate(90 100)">
+              <circle class="how-node-halo" r="26" fill="url(#howGlow)"/>
+              <circle class="how-node-ring" r="15"/>
+              <text class="how-node-no" y="4.5" text-anchor="middle">1</text>
+            </g>
+            <g class="how-node" data-step="1" transform="translate(363 100)">
+              <circle class="how-node-halo" r="26" fill="url(#howGlow)"/>
+              <circle class="how-node-ring" r="15"/>
+              <text class="how-node-no" y="4.5" text-anchor="middle">2</text>
+            </g>
+            <g class="how-node" data-step="2" transform="translate(637 100)">
+              <circle class="how-node-halo" r="26" fill="url(#howGlow)"/>
+              <circle class="how-node-ring" r="15"/>
+              <text class="how-node-no" y="4.5" text-anchor="middle">3</text>
+            </g>
+            <g class="how-node" data-step="3" transform="translate(910 100)">
+              <circle class="how-node-halo" r="26" fill="url(#howGlow)"/>
+              <circle class="how-node-ring" r="15"/>
+              <text class="how-node-no" y="4.5" text-anchor="middle">4</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- 步骤卡：点击切换，联动上图节点 -->
+        <div class="how-steps" role="tablist" aria-label="工作原理步骤">
+          <button type="button" class="how-step is-on" role="tab" aria-selected="true" data-step="0">
+            <span class="how-step-no">01</span>
+            <span class="how-step-title">你按下回车</span>
+            <span class="how-step-desc">问题先落到本机磁盘，同时检索长期记忆与当前会话上下文，拼成完整提示词。</span>
+          </button>
+          <button type="button" class="how-step" role="tab" aria-selected="false" data-step="1">
+            <span class="how-step-no">02</span>
+            <span class="how-step-title">端侧模型推理</span>
+            <span class="how-step-desc">GGUF 量化模型在本机 CPU 上逐 token 生成。不发网络请求，没有密钥与额度。</span>
+          </button>
+          <button type="button" class="how-step" role="tab" aria-selected="false" data-step="2">
+            <span class="how-step-no">03</span>
+            <span class="how-step-title">沙箱真正执行</span>
+            <span class="how-step-desc">需要动手时，模型在真实 Linux 沙箱里跑命令、装依赖、读写文件，输出与退出码如实回显。</span>
+          </button>
+          <button type="button" class="how-step" role="tab" aria-selected="false" data-step="3">
+            <span class="how-step-no">04</span>
+            <span class="how-step-title">结果回到对话</span>
+            <span class="how-step-desc">执行结果写回会话并落盘。跑失败就直说失败，不会编一段看起来像成功的话。</span>
+          </button>
+        </div>
+
+        <!-- 步骤详情：随选中步骤切换 -->
+        <div class="how-detail" id="howDetail" aria-live="polite">
+          <div class="how-detail-item is-on" data-step="0">
+            <div class="how-detail-head">
+              <span class="how-chip">本机磁盘</span>
+              <span class="how-chip">长期记忆</span>
+              <span class="how-chip">会话上下文</span>
+            </div>
+            <p>写入是同步的：先落盘再推理，断电也不会丢。记忆检索只读本机索引，不经过任何远端服务。</p>
+          </div>
+          <div class="how-detail-item" data-step="1">
+            <div class="how-detail-head">
+              <span class="how-chip">GGUF 量化</span>
+              <span class="how-chip">纯 CPU</span>
+              <span class="how-chip">断网可用</span>
+            </div>
+            <p>模型商店会读取设备实际内存，推荐跑得动的量化规格。生成过程在本机完成，token 不出设备。</p>
+          </div>
+          <div class="how-detail-item" data-step="2">
+            <div class="how-detail-head">
+              <span class="how-chip">真实 Linux</span>
+              <span class="how-chip">装依赖</span>
+              <span class="how-chip">退出码回显</span>
+            </div>
+            <p>SSH 远端、Debian 用户态、系统 shell 按环境分流，不是模拟出来的命令行。失败会连同错误输出一起交给你。</p>
+          </div>
+          <div class="how-detail-item" data-step="3">
+            <div class="how-detail-head">
+              <span class="how-chip">结果落盘</span>
+              <span class="how-chip">跨会话记忆</span>
+              <span class="how-chip">如实汇报</span>
+            </div>
+            <p>工作痕迹留在本机，下次打开接着用。跑失败了会如实告诉你，而不是编一段看起来像成功的话。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 本地 vs 云端 ============ -->
+  <section class="section" id="compare">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">04</span>
+        <h2 data-split data-split-step="38">本地跑，和送到云端跑</h2>
+        <span class="sec-en">Local vs cloud</span>
+      </div>
+      <p class="cmp-lead">同一件事，两条路的差别不在速度，而在数据去了哪儿。下面每一项都可以点开看具体含义。</p>
+
+      <div class="cmp-grid">
+        <article class="cmp-card glass spot" data-cmp="privacy">
+          <header class="cmp-head">
+            <h3>数据去了哪儿</h3>
+            <span class="cmp-tag cmp-tag--good">本地完胜</span>
+          </header>
+          <div class="cmp-bars">
+            <div class="cmp-bar cmp-bar--local">
+              <span class="cmp-bar-label">本机</span>
+              <span class="cmp-bar-track"><i style="--v: 4%"></i></span>
+              <span class="cmp-bar-val">0 次外传</span>
+            </div>
+            <div class="cmp-bar cmp-bar--cloud">
+              <span class="cmp-bar-label">云端</span>
+              <span class="cmp-bar-track"><i style="--v: 100%"></i></span>
+              <span class="cmp-bar-val">全部上传</span>
+            </div>
+          </div>
+          <p class="cmp-note">对话、记忆、文件与工作痕迹只写本机磁盘。云端方案要把提示词和上下文整段发出去，留在哪儿你管不着。</p>
+        </article>
+
+        <article class="cmp-card glass spot" data-cmp="offline">
+          <header class="cmp-head">
+            <h3>断网还能不能用</h3>
+            <span class="cmp-tag cmp-tag--good">本地完胜</span>
+          </header>
+          <div class="cmp-bars">
+            <div class="cmp-bar cmp-bar--local">
+              <span class="cmp-bar-label">本机</span>
+              <span class="cmp-bar-track"><i style="--v: 100%"></i></span>
+              <span class="cmp-bar-val">照常对话</span>
+            </div>
+            <div class="cmp-bar cmp-bar--cloud">
+              <span class="cmp-bar-label">云端</span>
+              <span class="cmp-bar-track"><i style="--v: 8%"></i></span>
+              <span class="cmp-bar-val">直接不可用</span>
+            </div>
+          </div>
+          <p class="cmp-note">推理、语音和存储都在本机完成。需要联网的只有三件事：IM 通道收发消息、检查更新、下载新模型。</p>
+        </article>
+
+        <article class="cmp-card glass spot" data-cmp="account">
+          <header class="cmp-head">
+            <h3>要不要账号和额度</h3>
+            <span class="cmp-tag cmp-tag--good">本地完胜</span>
+          </header>
+          <div class="cmp-bars cmp-bars--equal">
+            <div class="cmp-bar cmp-bar--local">
+              <span class="cmp-bar-label">本机</span>
+              <span class="cmp-bar-track"><i style="--v: 100%"></i></span>
+              <span class="cmp-bar-val">都不需要</span>
+            </div>
+            <div class="cmp-bar cmp-bar--cloud">
+              <span class="cmp-bar-label">云端</span>
+              <span class="cmp-bar-track"><i style="--v: 100%"></i></span>
+              <span class="cmp-bar-val">账号 + 按量计费</span>
+            </div>
+          </div>
+          <p class="cmp-note">没有密钥、没有账号、没有额度。模型下载一次就归你，用多久都不额外计费。</p>
+        </article>
+
+        <article class="cmp-card glass spot" data-cmp="honest">
+          <header class="cmp-head">
+            <h3>动手能力</h3>
+            <span class="cmp-tag cmp-tag--good">本地完胜</span>
+          </header>
+          <div class="cmp-bars">
+            <div class="cmp-bar cmp-bar--local">
+              <span class="cmp-bar-label">本机</span>
+              <span class="cmp-bar-track"><i style="--v: 100%"></i></span>
+              <span class="cmp-bar-val">真实沙箱执行</span>
+            </div>
+            <div class="cmp-bar cmp-bar--cloud">
+              <span class="cmp-bar-label">云端</span>
+              <span class="cmp-bar-track"><i style="--v: 35%"></i></span>
+              <span class="cmp-bar-val">多数只给建议</span>
+            </div>
+          </div>
+          <p class="cmp-note">内置真实 Linux 沙箱，能装依赖、跑命令、读写文件，输出和退出码如实回显，而不是在聊天框里演示一遍。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 玻璃实验室：亲手调玻璃参数 ============ -->
+  <section class="section" id="lab">
+    <div class="wrap">
+      <div class="sec-head">
+        <span class="sec-no">05</span>
+        <h2 data-split data-split-step="38">玻璃实验室</h2>
+        <span class="sec-en">Glass lab</span>
+      </div>
+      <p class="lab-lead">下面这块玻璃的每一个光学参数都可以拖动。折射、色散、模糊、圆角都是实时算出来的 —— 页面没有用任何图片贴图，位移场由脚本按圆角矩形距离场逐像素生成。</p>
+
+      <div class="lab-grid">
+        <!-- 预览台：玻璃背后的内容会随滚动与拖动变化，用来看清折射 -->
+        <div class="lab-stage glass" id="labStage">
+          <div class="lab-backdrop" aria-hidden="true">
+            <span class="lab-stripe lab-stripe--1"></span>
+            <span class="lab-stripe lab-stripe--2"></span>
+            <span class="lab-stripe lab-stripe--3"></span>
+            <span class="lab-dots"></span>
+          </div>
+          <div class="lab-pane" id="labPane">
+            <div class="lab-pane-inner">
+              <span class="lab-tag">实时预览</span>
+              <p class="lab-pane-title">拖动右侧滑块</p>
+              <p class="lab-pane-sub">看边缘怎么把背后的线条折弯</p>
+            </div>
+          </div>
+          <p class="lab-hint" id="labHint">折射已启用 · 位移场实时生成</p>
+        </div>
+
+        <!-- 控制台 -->
+        <div class="lab-panel glass">
+          <div class="lab-row">
+            <label for="labBlur">模糊半径</label>
+            <input type="range" id="labBlur" min="0" max="40" step="1" value="18">
+            <output id="labBlurOut">18px</output>
+          </div>
+          <div class="lab-row">
+            <label for="labSat">饱和度</label>
+            <input type="range" id="labSat" min="100" max="260" step="5" value="180">
+            <output id="labSatOut">1.80</output>
+          </div>
+          <div class="lab-row">
+            <label for="labRefract">折射强度</label>
+            <input type="range" id="labRefract" min="0" max="160" step="2" value="96">
+            <output id="labRefractOut">96</output>
+          </div>
+          <div class="lab-row">
+            <label for="labDisp">色散展开</label>
+            <input type="range" id="labDisp" min="0" max="60" step="1" value="29">
+            <output id="labDispOut">29</output>
+          </div>
+          <div class="lab-row">
+            <label for="labRadius">圆角</label>
+            <input type="range" id="labRadius" min="4" max="72" step="1" value="32">
+            <output id="labRadiusOut">32px</output>
+          </div>
+          <div class="lab-row">
+            <label for="labEdge">边缘亮带</label>
+            <input type="range" id="labEdge" min="0" max="100" step="1" value="62">
+            <output id="labEdgeOut">62%</output>
+          </div>
+
+          <div class="lab-presets" role="group" aria-label="预设">
+            <button type="button" class="lab-preset is-on" data-preset="default">默认</button>
+            <button type="button" class="lab-preset" data-preset="thick">厚玻璃</button>
+            <button type="button" class="lab-preset" data-preset="frosted">磨砂</button>
+            <button type="button" class="lab-preset" data-preset="crystal">水晶</button>
+            <button type="button" class="lab-preset" data-preset="flat">纯平</button>
+          </div>
+
+          <div class="lab-foot">
+            <button type="button" class="lab-reset" id="labReset">恢复默认</button>
+            <span class="lab-stat" id="labStat">位移场 —</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ 下载 ============ -->
   <section class="section" id="download">
     <div class="wrap">
       <div class="sec-head">
-        <span class="sec-no">03</span>
+        <span class="sec-no">06</span>
         <h2>下载</h2>
         <span class="sec-en">Get the app</span>
       </div>
@@ -292,6 +596,7 @@
             <span class="dl-links" role="cell">
               <a class="dl-primary" href="/dl/windows">下载 <span aria-hidden="true">↓</span></a>
               <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-windows-x64.exe" rel="noopener">直链</a>
+              <button type="button" class="dl-copy" data-copy="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-windows-x64.exe" aria-label="复制直链">复制</button>
             </span>
           </div>
           <div class="dl-row" role="row" data-asset="tangram-macos-arm64.dmg">
@@ -301,6 +606,7 @@
             <span class="dl-links" role="cell">
               <a class="dl-primary" href="/dl/macos">下载 <span aria-hidden="true">↓</span></a>
               <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-macos-arm64.dmg" rel="noopener">直链</a>
+              <button type="button" class="dl-copy" data-copy="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-macos-arm64.dmg" aria-label="复制直链">复制</button>
             </span>
           </div>
           <div class="dl-row" role="row" data-asset="tangram-linux-x64.AppImage">
@@ -310,6 +616,7 @@
             <span class="dl-links" role="cell">
               <a class="dl-primary" href="/dl/linux">下载 <span aria-hidden="true">↓</span></a>
               <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-linux-x64.AppImage" rel="noopener">直链</a>
+              <button type="button" class="dl-copy" data-copy="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-linux-x64.AppImage" aria-label="复制直链">复制</button>
             </span>
           </div>
           <div class="dl-row" role="row" data-asset="tangram-android-arm64.apk">
@@ -319,6 +626,7 @@
             <span class="dl-links" role="cell">
               <a class="dl-primary" href="/dl/android">下载 <span aria-hidden="true">↓</span></a>
               <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-android-arm64.apk" rel="noopener">直链</a>
+              <button type="button" class="dl-copy" data-copy="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-android-arm64.apk" aria-label="复制直链">复制</button>
             </span>
           </div>
           <div class="dl-row" role="row" data-asset="tangram-ios-arm64-unsigned.ipa">
@@ -328,6 +636,7 @@
             <span class="dl-links" role="cell">
               <a class="dl-primary" href="/dl/ios">下载 <span aria-hidden="true">↓</span></a>
               <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-ios-arm64-unsigned.ipa" rel="noopener">直链</a>
+              <button type="button" class="dl-copy" data-copy="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-ios-arm64-unsigned.ipa" aria-label="复制直链">复制</button>
             </span>
           </div>
         </div>
@@ -347,7 +656,7 @@
   <section class="section" id="faq">
     <div class="wrap">
       <div class="sec-head">
-        <span class="sec-no">04</span>
+        <span class="sec-no">07</span>
         <h2>常见问题</h2>
         <span class="sec-en">Questions</span>
       </div>
@@ -385,7 +694,7 @@
         <div class="community-grid">
           <div>
             <div class="sec-head">
-              <span class="sec-no">05</span>
+              <span class="sec-no">08</span>
               <h2>一起聊聊</h2>
               <span class="sec-en">Community</span>
             </div>
@@ -426,7 +735,38 @@
   </div>
 </footer>
 
+<!-- ============ 命令面板（Ctrl/⌘ K） ============ -->
+<div class="cmdk" id="cmdk" role="dialog" aria-modal="true" aria-label="命令面板" aria-hidden="true">
+  <div class="cmdk-scrim" id="cmdkScrim"></div>
+  <div class="cmdk-panel glass" role="combobox" aria-expanded="false" aria-haspopup="listbox">
+    <div class="cmdk-input-row">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.6 15.6L20 20"/></svg>
+      <input type="text" id="cmdkInput" placeholder="搜索或输入命令…" autocomplete="off" spellcheck="false" aria-label="搜索命令" aria-controls="cmdkList">
+      <kbd class="cmdk-esc">ESC</kbd>
+    </div>
+    <ul class="cmdk-list" id="cmdkList" role="listbox" aria-label="命令列表"></ul>
+    <div class="cmdk-foot">
+      <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+      <span><kbd>↵</kbd> 执行</span>
+      <span><kbd>ESC</kbd> 关闭</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 回到顶部 ============ -->
+<button class="to-top" id="toTop" type="button" aria-label="回到顶部" title="回到顶部">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg>
+  <svg class="to-top-ring" viewBox="0 0 44 44" width="44" height="44" aria-hidden="true">
+    <circle cx="22" cy="22" r="19.5" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".18"/>
+    <circle class="to-top-arc" cx="22" cy="22" r="19.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100"/>
+  </svg>
+</button>
+
+<!-- ============ Toast ============ -->
+<div class="toast-stack" id="toastStack" role="status" aria-live="polite"></div>
+
 <script src="app.js"></script>
 <script src="motion.js"></script>
+<script src="lab.js"></script>
 </body>
 </html>
