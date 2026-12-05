@@ -1,22 +1,20 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <title>檀阁瑞木 TANGRAM — 一台装在你自己电脑里的 AI 工作台</title>
 <meta name="description" content="檀阁瑞木 TANGRAM 是一个在本机运行的 AI 工作台：本地 GGUF 推理、真实 Linux 沙箱、上下文与持久记忆，覆盖 Windows / macOS / Linux / Android / iOS 五个平台。模型和数据都留在你的设备上。">
-<meta name="theme-color" content="#f5f2ea">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5f2ea'/%3E%3Cpath d='M4 4h12v12H4z' fill='%231a1917'/%3E%3Cpath d='M16 4l12 12H16z' fill='%23a4472b'/%3E%3Cpath d='M4 16l12 12H4z' fill='%23a4472b' opacity='.55'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#08090d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2308090d'/%3E%3Cpath d='M5 5h11v11H5z' fill='%23f1f3f8'/%3E%3Cpath d='M16 5l11 11H16z' fill='%237aa7ff'/%3E%3Cpath d='M5 16l11 11H5z' fill='%23b693ff' opacity='.8'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 <script>
-  /* 主题预置，避免首屏闪烁；默认浅色纸面，尊重系统偏好 */
+  /* 主题预置，避免首屏闪烁；默认深色（玻璃质感需要背景有内容可折射） */
   (function () {
     try {
       var t = localStorage.getItem('tga-theme');
-      if (t !== 'dark' && t !== 'light') {
-        t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      }
+      if (t !== 'dark' && t !== 'light') t = 'dark';
       document.documentElement.setAttribute('data-theme', t);
     } catch (e) {}
   })();
@@ -26,6 +24,45 @@
 
 <a class="skip" href="#main">跳到正文</a>
 
+<!-- ============ SVG 光学滤镜：真实折射 + 色散 ============
+     顺序遵循 kyant0/Backdrop：color filter → blur → lens
+     位移贴图由 motion.js 按元素尺寸生成后写入 feImage 的 href -->
+<svg class="lg-defs" aria-hidden="true" focusable="false">
+  <defs>
+    <filter id="lg-lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <!-- 1. color filter：饱和度 1.8（vibrancy）+ 轻微提亮 -->
+      <feColorMatrix in="SourceGraphic" type="saturate" values="1.8" result="sat"/>
+      <feComponentTransfer in="sat" result="cf">
+        <feFuncR type="linear" slope="1.06"/>
+        <feFuncG type="linear" slope="1.06"/>
+        <feFuncB type="linear" slope="1.06"/>
+      </feComponentTransfer>
+      <!-- 2. blur -->
+      <feGaussianBlur in="cf" stdDeviation="14" result="blur"/>
+      <!-- 3. lens：边缘折射，R/G/B 三通道位移量不同 → 色散 -->
+      <feImage id="lg-map" href="" result="map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none"/>
+      <feDisplacementMap in="blur" in2="map" scale="46" xChannelSelector="R" yChannelSelector="G" result="dR"/>
+      <feColorMatrix in="dR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cR"/>
+      <feDisplacementMap in="blur" in2="map" scale="32" xChannelSelector="R" yChannelSelector="G" result="dG"/>
+      <feColorMatrix in="dG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cG"/>
+      <feDisplacementMap in="blur" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G" result="dB"/>
+      <feColorMatrix in="dB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cB"/>
+      <feBlend in="cR" in2="cG" mode="screen" result="rg"/>
+      <feBlend in="rg" in2="cB" mode="screen"/>
+    </filter>
+  </defs>
+</svg>
+
+<!-- ============ 全局背景：流动 aurora + 网格 + 噪点 ============ -->
+<div class="bg-stage" aria-hidden="true">
+  <span class="orb orb--1"></span>
+  <span class="orb orb--2"></span>
+  <span class="orb orb--3"></span>
+  <span class="orb orb--4"></span>
+  <span class="bg-grid"></span>
+  <span class="bg-noise"></span>
+</div>
+
 <!-- 滚动进度条 -->
 <div class="scroll-progress" id="scrollProgress" aria-hidden="true"><span></span></div>
 <!-- 光标光晕 -->
@@ -33,9 +70,9 @@
 
 <!-- ============ 顶栏 ============ -->
 <header class="site-head">
-  <div class="wrap head-inner">
+  <div class="head-inner">
     <a class="brand" href="#top" aria-label="檀阁瑞木 TANGRAM 首页">
-      <img class="brand-mark" src="assets/t.svg" alt="" width="30" height="30">
+      <img class="brand-mark" src="assets/t.svg" alt="" width="28" height="28">
       <span class="brand-name">檀阁瑞木<span class="brand-latin">TANGRAM</span></span>
     </a>
     <nav class="head-nav" id="nav" aria-label="主导航">
@@ -45,7 +82,7 @@
       <a href="#faq">常见问题</a>
     </nav>
     <div class="head-actions">
-      <button class="theme-btn" id="themeToggle" type="button" aria-label="切换深浅主题" aria-pressed="false" title="切换深浅主题">
+      <button class="theme-btn" id="themeToggle" type="button" aria-label="切换深浅主题" aria-pressed="true" title="切换深浅主题">
         <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
       </button>
       <a class="head-download" href="#download">下载</a>
@@ -60,21 +97,14 @@
 
   <!-- ============ 首屏 ============ -->
   <section class="hero" id="top">
-    <!-- 动态背景：流动的七巧板几何（Canvas）+ 两团缓慢呼吸的环境光 -->
-    <div class="hero-bg" aria-hidden="true">
-      <span class="aurora aurora--1"></span>
-      <span class="aurora aurora--2"></span>
-      <canvas class="hero-canvas" id="heroCanvas"></canvas>
-      <span class="hero-grain"></span>
-    </div>
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <p class="eyebrow">本地运行的 AI 工作台 <span class="sep">/</span> 五个平台</p>
+        <p class="eyebrow"><i aria-hidden="true"></i>本地运行的 AI 工作台 <span class="sep">/</span> 五个平台</p>
         <h1><span class="line"><span class="line-in">把 AI 装进</span></span><span class="line"><span class="line-in">自己的电脑<span class="period">。</span></span></span></h1>
         <p class="lede">模型、对话、记忆和工作痕迹都留在你的设备上。它有一台真实的 Linux 沙箱，能装依赖、跑命令、把跑出来的结果交给你，而不是只在聊天框里演示一遍。</p>
         <div class="hero-cta">
-          <a class="btn-solid" href="#download" data-magnetic>下载最新版 <span aria-hidden="true">→</span></a>
-          <a class="btn-text" href="#capabilities">先看看它能做什么</a>
+          <a class="btn-solid" href="#download">下载最新版 <span aria-hidden="true">→</span></a>
+          <a class="btn-ghost" href="#capabilities">先看看它能做什么</a>
         </div>
         <dl class="hero-facts">
           <div><dt>推理</dt><dd>在本机完成，断网可用</dd></div>
@@ -82,46 +112,55 @@
           <div><dt>平台</dt><dd>桌面、手机，共五个</dd></div>
         </dl>
       </div>
-      <figure class="hero-fig" data-tilt>
-        <span class="fig-frame">
-          <img src="assets/photos/desk-code.webp" alt="明亮的工作台上，一台笔记本电脑屏幕里显示着代码" width="1800" height="1198" fetchpriority="high" data-parallax="0.06">
-          <span class="fig-sheen" aria-hidden="true"></span>
-        </span>
-        <figcaption>真实工作台实拍 <span class="sep">·</span> 图片来源 Unsplash</figcaption>
-      </figure>
-    </div>
-  </section>
 
-  <!-- ============ 整幅照片 ============ -->
-  <section class="band" aria-label="关于这台工作台">
-    <figure class="band-fig">
-      <img src="assets/photos/terminal.webp" alt="安静的房间里，桌面上的电脑屏幕显示着终端与代码，窗外光线落在墙上" width="1600" height="900" loading="lazy" data-parallax="0.12">
-      <figcaption>图片来源 Unsplash</figcaption>
-    </figure>
-    <div class="wrap band-quote">
-      <p>它不是又一个聊天窗口。<br>是一台你自己的 Linux 电脑，只是刚好会说话。</p>
+      <!-- 玻璃演示窗：把「本地推理 + 真实沙箱」直接演给你看 -->
+      <figure class="hero-fig" data-tilt>
+        <div class="demo glass glass--lens" id="demoWin">
+          <div class="demo-bar">
+            <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="demo-title">tangram · 本地会话</span>
+            <span class="demo-badge"><i aria-hidden="true"></i>本机推理</span>
+          </div>
+          <div class="demo-body">
+            <div class="bubble bubble--me">帮我把这个仓库跑起来</div>
+            <div class="bubble bubble--ai">我在沙箱里执行，输出和退出码如实回显。</div>
+            <div class="term" id="demoTerm" aria-label="沙箱终端输出示例">
+              <div class="term-line"><span class="p">$</span>git clone ./tangram-agent</div>
+              <div class="term-line"><span class="p">$</span>npm install</div>
+              <div class="term-line"><span class="p">$</span>npm run dev</div>
+              <div class="term-line"><span class="ok">✓</span>已启动 <span class="dim">· exit 0 · 12.4s</span></div>
+            </div>
+          </div>
+          <div class="demo-foot">
+            <span class="chip chip--on">GGUF · 端侧</span>
+            <span class="chip">Linux 沙箱</span>
+            <span class="chip">断网可用</span>
+          </div>
+        </div>
+        <figcaption>本机推理与沙箱执行的真实流程示意</figcaption>
+      </figure>
     </div>
   </section>
 
   <!-- ============ 数字条 ============ -->
   <section class="stats" aria-label="关键事实">
     <div class="wrap stats-grid">
-      <div class="stat">
+      <div class="stat glass">
         <span class="stat-num" data-count="5" data-suffix="">0</span>
         <span class="stat-unit">个平台</span>
         <span class="stat-desc">Windows / macOS / Linux / Android / iOS</span>
       </div>
-      <div class="stat">
+      <div class="stat glass">
         <span class="stat-num" data-count="0" data-suffix="">0</span>
         <span class="stat-unit">次上传</span>
         <span class="stat-desc">对话、记忆与文件只写本机磁盘</span>
       </div>
-      <div class="stat">
+      <div class="stat glass">
         <span class="stat-num" data-count="100" data-suffix="%">0</span>
         <span class="stat-unit">本地推理</span>
         <span class="stat-desc">端侧 GGUF 量化模型，断网可用</span>
       </div>
-      <div class="stat">
+      <div class="stat glass">
         <span class="stat-num stat-num--inf" aria-label="无穷">∞</span>
         <span class="stat-unit">种拼法</span>
         <span class="stat-desc">七块基本图形，工具随你组合</span>
@@ -137,23 +176,28 @@
         <h2>写在前面</h2>
         <span class="sec-en">Why it exists</span>
       </div>
-      <div class="about-grid">
-        <div class="about-text">
-          <p class="drop">大多数 AI 工具把你的问题送到别人的服务器上，再把答案送回来。中间发生了什么、数据被留在哪儿，你既看不见也管不着。</p>
-          <p>檀阁瑞木换了个做法：把模型放到你的设备上跑。端侧 GGUF 纯 CPU 就能推理，聊天内容、记忆、文件、工作痕迹都写在本机磁盘。需要联网的只有三件事——收发消息、检查更新、下载新模型。</p>
-          <p>它也不满足于"给建议"。内置的真实 Linux 沙箱让模型能自己装依赖、跑脚本、读文件、看输出，再把结果放回对话里。跑失败了会如实告诉你，不会编一段看起来像成功的话。</p>
-          <p class="sign">— 开发笔记，<span class="date" id="buildDateInline">最近一次构建</span></p>
+      <div class="about-card glass">
+        <div class="about-grid">
+          <div class="about-text">
+            <p class="drop">大多数 AI 工具把你的问题送到别人的服务器上，再把答案送回来。中间发生了什么、数据被留在哪儿，你既看不见也管不着。</p>
+            <p>檀阁瑞木换了个做法：把模型放到你的设备上跑。端侧 GGUF 纯 CPU 就能推理，聊天内容、记忆、文件、工作痕迹都写在本机磁盘。需要联网的只有三件事——收发消息、检查更新、下载新模型。</p>
+            <p>它也不满足于"给建议"。内置的真实 Linux 沙箱让模型能自己装依赖、跑脚本、读文件、看输出，再把结果放回对话里。跑失败了会如实告诉你，不会编一段看起来像成功的话。</p>
+            <p class="sign">— 开发笔记，<span class="date" id="buildDateInline">最近一次构建</span></p>
+          </div>
+          <figure class="about-fig">
+            <span class="fig-frame">
+              <img src="assets/photos/workspace.webp" alt="落地窗旁的安静工作空间，绿植与一台笔记本电脑" width="1400" height="935" loading="lazy" data-parallax="0.05">
+              <span class="fig-sheen" aria-hidden="true"></span>
+            </span>
+            <figcaption>图片来源 Unsplash</figcaption>
+          </figure>
         </div>
-        <figure class="about-fig">
-          <img src="assets/photos/workspace.webp" alt="落地窗旁的安静工作空间，绿植与一台笔记本电脑" width="1400" height="935" loading="lazy">
-          <figcaption>图片来源 Unsplash</figcaption>
-        </figure>
       </div>
     </div>
   </section>
 
   <!-- ============ 能力 ============ -->
-  <section class="section section-alt" id="capabilities">
+  <section class="section" id="capabilities">
     <div class="wrap">
       <div class="sec-head">
         <span class="sec-no">02</span>
@@ -161,53 +205,59 @@
         <span class="sec-en">What it does</span>
       </div>
 
-      <article class="cap-row">
-        <div class="cap-body">
-          <span class="cap-no">01</span>
-          <h3>模型在你机器上跑</h3>
-          <p>端侧 GGUF 量化模型，纯 CPU 也能推理。没有密钥、没有账号、没有额度，断网照样能对话。模型商店会按你设备的实际内存，推荐跑得动的量化规格。</p>
-        </div>
-        <figure class="cap-fig">
-          <img src="assets/photos/code-close.webp" alt="屏幕上代码编辑器的近距离实拍" width="1400" height="935" loading="lazy">
+      <div class="cap-grid">
+        <article class="cap-card glass">
+          <span class="fig-frame">
+            <img src="assets/photos/code-close.webp" alt="屏幕上代码编辑器的近距离实拍" width="1400" height="935" loading="lazy">
+            <span class="fig-sheen" aria-hidden="true"></span>
+          </span>
+          <div class="cap-body">
+            <span class="cap-no">01</span>
+            <h3>模型在你机器上跑</h3>
+            <p>端侧 GGUF 量化模型，纯 CPU 也能推理。没有密钥、没有账号、没有额度，断网照样能对话。模型商店会按你设备的实际内存，推荐跑得动的量化规格。</p>
+          </div>
           <figcaption>图片来源 Unsplash</figcaption>
-        </figure>
-      </article>
+        </article>
 
-      <article class="cap-row cap-row--flip">
-        <div class="cap-body">
-          <span class="cap-no">02</span>
-          <h3>一台真能干活的 Linux</h3>
-          <p>模型可以直接在沙箱里执行命令、安装依赖、编译脚本、读写文件，输出和退出码如实回显。SSH 远端、Debian 用户态、系统 shell 按环境分流，不是模拟出来的命令行。</p>
-        </div>
-        <figure class="cap-fig">
-          <img src="assets/photos/typing.webp" alt="双手在笔记本电脑键盘上打字的特写" width="1600" height="1065" loading="lazy">
+        <article class="cap-card glass">
+          <span class="fig-frame">
+            <img src="assets/photos/typing.webp" alt="双手在笔记本电脑键盘上打字的特写" width="1600" height="1065" loading="lazy">
+            <span class="fig-sheen" aria-hidden="true"></span>
+          </span>
+          <div class="cap-body">
+            <span class="cap-no">02</span>
+            <h3>一台真能干活的 Linux</h3>
+            <p>模型可以直接在沙箱里执行命令、安装依赖、编译脚本、读写文件，输出和退出码如实回显。SSH 远端、Debian 用户态、系统 shell 按环境分流，不是模拟出来的命令行。</p>
+          </div>
           <figcaption>图片来源 Unsplash</figcaption>
-        </figure>
-      </article>
+        </article>
 
-      <article class="cap-row">
-        <div class="cap-body">
-          <span class="cap-no">03</span>
-          <h3>记得住你说过的话</h3>
-          <p>完整的多轮上下文加上跨会话的持久记忆。聊过的项目、定过的口径、你的偏好会留在本机，下次打开接着用，不用从头再讲一遍。</p>
-        </div>
-        <figure class="cap-fig">
-          <img src="assets/photos/macbook.webp" alt="木质桌面上摊开的一台笔记本电脑，旁边有一小盆植物" width="1400" height="933" loading="lazy">
+        <article class="cap-card glass">
+          <span class="fig-frame">
+            <img src="assets/photos/macbook.webp" alt="木质桌面上摊开的一台笔记本电脑，旁边有一小盆植物" width="1400" height="933" loading="lazy">
+            <span class="fig-sheen" aria-hidden="true"></span>
+          </span>
+          <div class="cap-body">
+            <span class="cap-no">03</span>
+            <h3>记得住你说过的话</h3>
+            <p>完整的多轮上下文加上跨会话的持久记忆。聊过的项目、定过的口径、你的偏好会留在本机，下次打开接着用，不用从头再讲一遍。</p>
+          </div>
           <figcaption>图片来源 Unsplash</figcaption>
-        </figure>
-      </article>
+        </article>
 
-      <article class="cap-row cap-row--flip">
-        <div class="cap-body">
-          <span class="cap-no">04</span>
-          <h3>桌面、手机，还有你常聊的地方</h3>
-          <p>Windows、macOS、Linux、Android、iOS 五个平台，同一套数据与能力。QQ、微信等通道也能接进来，从哪个入口找到它都行。技能、插件、MCP 工具共用一个注册中心。</p>
-        </div>
-        <figure class="cap-fig">
-          <img src="assets/photos/people.webp" alt="几个人围坐在一起，看着笔记本电脑讨论，气氛轻松" width="1400" height="933" loading="lazy">
+        <article class="cap-card glass">
+          <span class="fig-frame">
+            <img src="assets/photos/people.webp" alt="几个人围坐在一起，看着笔记本电脑讨论，气氛轻松" width="1400" height="933" loading="lazy">
+            <span class="fig-sheen" aria-hidden="true"></span>
+          </span>
+          <div class="cap-body">
+            <span class="cap-no">04</span>
+            <h3>桌面、手机，还有你常聊的地方</h3>
+            <p>Windows、macOS、Linux、Android、iOS 五个平台，同一套数据与能力。QQ、微信等通道也能接进来，从哪个入口找到它都行。技能、插件、MCP 工具共用一个注册中心。</p>
+          </div>
           <figcaption>图片来源 Unsplash</figcaption>
-        </figure>
-      </article>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -224,63 +274,66 @@
         <p class="dl-sub" id="buildMeta">正在读取最近一次构建信息…</p>
       </div>
 
-      <div class="dl-table" role="table" aria-label="各平台安装包下载">
-        <div class="dl-row dl-row--head" role="row">
-          <span role="columnheader">平台</span>
-          <span role="columnheader">格式</span>
-          <span role="columnheader">大小</span>
-          <span role="columnheader">下载</span>
-        </div>
-        <div class="dl-row" role="row" data-asset="tangram-windows-x64.exe">
-          <span class="dl-os" role="cell">Windows</span>
-          <span class="dl-fmt" role="cell">.exe 单文件便携版</span>
-          <span class="dl-size" role="cell" data-size>—</span>
-          <span class="dl-links" role="cell">
-            <a class="dl-primary" href="/dl/windows">下载 <span aria-hidden="true">↓</span></a>
-            <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-windows-x64.exe" rel="noopener">直链</a>
-          </span>
-        </div>
-        <div class="dl-row" role="row" data-asset="tangram-macos-arm64.dmg">
-          <span class="dl-os" role="cell">macOS</span>
-          <span class="dl-fmt" role="cell">.dmg · Apple Silicon</span>
-          <span class="dl-size" role="cell" data-size>—</span>
-          <span class="dl-links" role="cell">
-            <a class="dl-primary" href="/dl/macos">下载 <span aria-hidden="true">↓</span></a>
-            <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-macos-arm64.dmg" rel="noopener">直链</a>
-          </span>
-        </div>
-        <div class="dl-row" role="row" data-asset="tangram-linux-x64.AppImage">
-          <span class="dl-os" role="cell">Linux</span>
-          <span class="dl-fmt" role="cell">.AppImage 单文件</span>
-          <span class="dl-size" role="cell" data-size>—</span>
-          <span class="dl-links" role="cell">
-            <a class="dl-primary" href="/dl/linux">下载 <span aria-hidden="true">↓</span></a>
-            <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-linux-x64.AppImage" rel="noopener">直链</a>
-          </span>
-        </div>
-        <div class="dl-row" role="row" data-asset="tangram-android-arm64.apk">
-          <span class="dl-os" role="cell">Android</span>
-          <span class="dl-fmt" role="cell">.apk · arm64 · 支持 OTA</span>
-          <span class="dl-size" role="cell" data-size>—</span>
-          <span class="dl-links" role="cell">
-            <a class="dl-primary" href="/dl/android">下载 <span aria-hidden="true">↓</span></a>
-            <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-android-arm64.apk" rel="noopener">直链</a>
-          </span>
-        </div>
-        <div class="dl-row" role="row" data-asset="tangram-ios-arm64-unsigned.ipa">
-          <span class="dl-os" role="cell">iOS</span>
-          <span class="dl-fmt" role="cell">.ipa · 未签名，需自签</span>
-          <span class="dl-size" role="cell" data-size>—</span>
-          <span class="dl-links" role="cell">
-            <a class="dl-primary" href="/dl/ios">下载 <span aria-hidden="true">↓</span></a>
-            <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-ios-arm64-unsigned.ipa" rel="noopener">直链</a>
-          </span>
+      <div class="dl-card glass">
+        <div class="dl-table" role="table" aria-label="各平台安装包下载">
+          <div class="dl-row dl-row--head" role="row">
+            <span role="columnheader">平台</span>
+            <span role="columnheader">格式</span>
+            <span role="columnheader">大小</span>
+            <span role="columnheader">下载</span>
+          </div>
+          <div class="dl-row" role="row" data-asset="tangram-windows-x64.exe">
+            <span class="dl-os" role="cell">Windows</span>
+            <span class="dl-fmt" role="cell">.exe 单文件便携版</span>
+            <span class="dl-size" role="cell" data-size>—</span>
+            <span class="dl-links" role="cell">
+              <a class="dl-primary" href="/dl/windows">下载 <span aria-hidden="true">↓</span></a>
+              <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-windows-x64.exe" rel="noopener">直链</a>
+            </span>
+          </div>
+          <div class="dl-row" role="row" data-asset="tangram-macos-arm64.dmg">
+            <span class="dl-os" role="cell">macOS</span>
+            <span class="dl-fmt" role="cell">.dmg · Apple Silicon</span>
+            <span class="dl-size" role="cell" data-size>—</span>
+            <span class="dl-links" role="cell">
+              <a class="dl-primary" href="/dl/macos">下载 <span aria-hidden="true">↓</span></a>
+              <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-macos-arm64.dmg" rel="noopener">直链</a>
+            </span>
+          </div>
+          <div class="dl-row" role="row" data-asset="tangram-linux-x64.AppImage">
+            <span class="dl-os" role="cell">Linux</span>
+            <span class="dl-fmt" role="cell">.AppImage 单文件</span>
+            <span class="dl-size" role="cell" data-size>—</span>
+            <span class="dl-links" role="cell">
+              <a class="dl-primary" href="/dl/linux">下载 <span aria-hidden="true">↓</span></a>
+              <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-linux-x64.AppImage" rel="noopener">直链</a>
+            </span>
+          </div>
+          <div class="dl-row" role="row" data-asset="tangram-android-arm64.apk">
+            <span class="dl-os" role="cell">Android</span>
+            <span class="dl-fmt" role="cell">.apk · arm64 · 支持 OTA</span>
+            <span class="dl-size" role="cell" data-size>—</span>
+            <span class="dl-links" role="cell">
+              <a class="dl-primary" href="/dl/android">下载 <span aria-hidden="true">↓</span></a>
+              <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-android-arm64.apk" rel="noopener">直链</a>
+            </span>
+          </div>
+          <div class="dl-row" role="row" data-asset="tangram-ios-arm64-unsigned.ipa">
+            <span class="dl-os" role="cell">iOS</span>
+            <span class="dl-fmt" role="cell">.ipa · 未签名，需自签</span>
+            <span class="dl-size" role="cell" data-size>—</span>
+            <span class="dl-links" role="cell">
+              <a class="dl-primary" href="/dl/ios">下载 <span aria-hidden="true">↓</span></a>
+              <a class="dl-alt" href="https://github.com/3477856804/tangram-agent-releases/releases/latest/download/tangram-ios-arm64-unsigned.ipa" rel="noopener">直链</a>
+            </span>
+          </div>
         </div>
       </div>
 
       <p class="dl-note">Windows 双击即运行；macOS 首次打开请右键选择「打开」；iOS 包未签名，需 AltStore 或自签工具安装。安装包完整性由 App 内自动校验。</p>
 
-      <div class="update-note">
+      <div class="update-note glass">
+        <span class="pulse" aria-hidden="true"></span>
         <span class="update-label">更新公告</span>
         <p class="update-text">已修复已知问题</p>
       </div>
@@ -288,53 +341,64 @@
   </section>
 
   <!-- ============ 常见问题 ============ -->
-  <section class="section section-alt" id="faq">
+  <section class="section" id="faq">
     <div class="wrap">
       <div class="sec-head">
         <span class="sec-no">04</span>
         <h2>常见问题</h2>
         <span class="sec-en">Questions</span>
       </div>
-      <div class="faq-list">
-        <details>
-          <summary>用的时候需要联网吗？</summary>
-          <p>推理、语音和存储都在本机完成，断网也能对话。需要联网的只有三件事：IM 通道收发消息、检查更新、从模型商店下载 GGUF 模型。</p>
-        </details>
-        <details>
-          <summary>我的电脑跑得动吗？</summary>
-          <p>端侧 GGUF 量化模型纯 CPU 即可运行。模型商店会读取设备实际内存，推荐能跑得动的量化规格；内存较小的设备建议选小参数模型。</p>
-        </details>
-        <details>
-          <summary>怎么更新？会不会丢数据？</summary>
-          <p>App 内会自动检查更新，下载完成后调起安装覆盖，聊天记录、记忆和作品都保留。官网下载链接同样始终指向最新构建。</p>
-        </details>
-        <details>
-          <summary>我的数据存在哪里？</summary>
-          <p>全部在本机磁盘。对话、长期记忆、工作痕迹和模型文件都不上传，卸载应用即可一并清除。</p>
-        </details>
-        <details>
-          <summary>源代码开放吗？</summary>
-          <p>软件为闭源，应用源代码不对外发布。</p>
-        </details>
+      <div class="faq-card glass">
+        <div class="faq-list">
+          <details>
+            <summary>用的时候需要联网吗？</summary>
+            <p>推理、语音和存储都在本机完成，断网也能对话。需要联网的只有三件事：IM 通道收发消息、检查更新、从模型商店下载 GGUF 模型。</p>
+          </details>
+          <details>
+            <summary>我的电脑跑得动吗？</summary>
+            <p>端侧 GGUF 量化模型纯 CPU 即可运行。模型商店会读取设备实际内存，推荐能跑得动的量化规格；内存较小的设备建议选小参数模型。</p>
+          </details>
+          <details>
+            <summary>怎么更新？会不会丢数据？</summary>
+            <p>App 内会自动检查更新，下载完成后调起安装覆盖，聊天记录、记忆和作品都保留。官网下载链接同样始终指向最新构建。</p>
+          </details>
+          <details>
+            <summary>我的数据存在哪里？</summary>
+            <p>全部在本机磁盘。对话、长期记忆、工作痕迹和模型文件都不上传，卸载应用即可一并清除。</p>
+          </details>
+          <details>
+            <summary>源代码开放吗？</summary>
+            <p>软件为闭源，应用源代码不对外发布。</p>
+          </details>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- ============ 社区 ============ -->
-  <section class="section community" id="community">
-    <div class="wrap community-grid">
-      <div>
-        <div class="sec-head sec-head--plain">
-          <span class="sec-no">05</span>
-          <h2>一起聊聊</h2>
-          <span class="sec-en">Community</span>
+  <section class="section" id="community">
+    <div class="wrap">
+      <div class="community-card glass">
+        <div class="community-grid">
+          <div>
+            <div class="sec-head">
+              <span class="sec-no">05</span>
+              <h2>一起聊聊</h2>
+              <span class="sec-en">Community</span>
+            </div>
+            <p class="community-text">遇到问题、想提建议，或者只是想看看别人怎么用它，欢迎扫码加入 QQ 交流群。</p>
+            <div class="community-tags">
+              <span>问题反馈</span>
+              <span>使用技巧</span>
+              <span>版本动态</span>
+            </div>
+          </div>
+          <figure class="qr-fig">
+            <img src="assets/qq.svg" alt="QQ 交流群二维码" width="168" height="168" loading="lazy">
+            <figcaption>QQ 交流群</figcaption>
+          </figure>
         </div>
-        <p class="community-text">遇到问题、想提建议，或者只是想看看别人怎么用它，欢迎扫码加入 QQ 交流群。</p>
       </div>
-      <figure class="qr-fig">
-        <img src="assets/qq.svg" alt="QQ 交流群二维码" width="180" height="180" loading="lazy">
-        <figcaption>QQ 交流群</figcaption>
-      </figure>
     </div>
   </section>
 
@@ -343,16 +407,18 @@
 <!-- ============ 页脚 ============ -->
 <footer class="site-foot">
   <div class="wrap">
-    <div class="foot-top">
-      <div class="foot-brand">
-        <img src="assets/t.svg" alt="" width="26" height="26">
-        <span>檀阁瑞木 <span class="brand-latin">TANGRAM</span></span>
+    <div class="foot-card glass">
+      <div class="foot-top">
+        <div class="foot-brand">
+          <img src="assets/t.svg" alt="" width="26" height="26">
+          <span>檀阁瑞木 <span class="brand-latin">TANGRAM</span></span>
+        </div>
+        <p class="foot-line">七块基本图形，无穷种拼法。工具该留在你手边，而不是把你带到别处。</p>
       </div>
-      <p class="foot-line">七块基本图形，无穷种拼法。工具该留在你手边，而不是把你带到别处。</p>
-    </div>
-    <div class="foot-bottom">
-      <span>© 2026 檀阁瑞木 TANGRAM · 保留所有权利</span>
-      <span class="foot-credit">页面实拍照片来源 <a href="https://unsplash.com" rel="noopener">Unsplash</a></span>
+      <div class="foot-bottom">
+        <span>© 2026 檀阁瑞木 TANGRAM · 保留所有权利</span>
+        <span class="foot-credit">页面实拍照片来源 <a href="https://unsplash.com" rel="noopener">Unsplash</a></span>
+      </div>
     </div>
   </div>
 </footer>

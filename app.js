@@ -6,19 +6,19 @@
 
   var $ = function (id) { return document.getElementById(id); };
 
-  /* ---- 主题切换 ---- */
+  /* ---- 主题切换（默认深色：玻璃质感需要背景有内容可折射）---- */
   var root = document.documentElement;
   var themeBtn = $('themeToggle');
   function syncThemeBtn() {
     if (!themeBtn) return;
-    var dark = root.getAttribute('data-theme') === 'dark';
+    var dark = root.getAttribute('data-theme') !== 'light';
     themeBtn.setAttribute('aria-pressed', String(dark));
     themeBtn.setAttribute('aria-label', dark ? '切换到浅色' : '切换到深色');
   }
   syncThemeBtn();
   if (themeBtn) {
     themeBtn.addEventListener('click', function () {
-      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
       root.setAttribute('data-theme', next);
       try { localStorage.setItem('tga-theme', next); } catch (e) {}
       syncThemeBtn();

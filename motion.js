@@ -1,6 +1,6 @@
-/* 檀阁瑞木 TANGRAM 官网 · 动效层
-   职责：滚动揭示、视差、数字滚动、磁吸按钮、3D 倾斜、光标光晕、
-   首屏七巧板 Canvas 背景。
+/* 檀阁瑞木 TANGRAM 官网 · 动效层（Liquid Glass 版）
+   职责：滚动揭示、视差、数字滚动、3D 倾斜、光标光晕、
+   玻璃环境高光跟随、SVG 位移贴图生成（真实折射）。
    约定：零外部依赖；prefers-reduced-motion 下全部降级为静态。 */
 (function () {
   'use strict';
@@ -16,17 +16,23 @@
   /* ---------- 1. 首屏入场 ---------- */
   var hero = document.querySelector('.hero');
   if (hero) {
-    // 下一帧再触发，保证初始状态先被浏览器采纳，过渡才会播放
     requestAnimationFrame(function () {
       requestAnimationFrame(function () { hero.classList.add('is-in'); });
     });
   }
 
-  /* ---------- 2. 滚动揭示 ---------- */
+  /* ---------- 2. 终端逐行打字 ---------- */
+  var term = $('demoTerm');
+  if (term) {
+    if (reduce) term.classList.add('is-typing');
+    else setTimeout(function () { term.classList.add('is-typing'); }, 700);
+  }
+
+  /* ---------- 3. 滚动揭示 ---------- */
   var revealTargets = [
-    '.sec-head', '.about-text p', '.about-fig', '.cap-row',
-    '.dl-intro', '.dl-row', '.dl-note', '.update-note',
-    '.faq-list details', '.community-grid > *', '.band-quote p', '.stat'
+    '.sec-head', '.about-card', '.cap-card',
+    '.dl-intro', '.dl-card', '.dl-note', '.update-note',
+    '.faq-card', '.community-card', '.foot-card', '.stat'
   ];
   var revealEls = [];
   revealTargets.forEach(function (sel) {
@@ -36,7 +42,7 @@
     });
   });
 
-  // 同组元素错峰：按父容器分组，组内依次 +70ms，上限 420ms
+  // 同组元素错峰：组内依次 +80ms，上限 400ms
   var groups = new Map();
   revealEls.forEach(function (el) {
     var key = el.parentNode;
@@ -45,7 +51,7 @@
   });
   groups.forEach(function (list) {
     list.forEach(function (el, i) {
-      el.style.setProperty('--d', Math.min(i * 70, 420) + 'ms');
+      el.style.setProperty('--d', Math.min(i * 80, 400) + 'ms');
     });
   });
 
@@ -58,46 +64,26 @@
         e.target.classList.add('is-in');
         io.unobserve(e.target);
       });
-    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.12 });
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
     revealEls.forEach(function (el) { io.observe(el); });
   }
 
-  /* ---------- 3. 图片：自动包一层画框（视差 + 悬停光泽） ---------- */
-  Array.prototype.forEach.call(
-    document.querySelectorAll('.about-fig img, .cap-fig img'),
-    function (img) {
-      if (img.parentNode.classList.contains('fig-frame')) return;
-      var frame = document.createElement('span');
-      frame.className = 'fig-frame';
-      img.parentNode.insertBefore(frame, img);
-      frame.appendChild(img);
-      var sheen = document.createElement('span');
-      sheen.className = 'fig-sheen';
-      sheen.setAttribute('aria-hidden', 'true');
-      frame.appendChild(sheen);
-      // 画框不参与「位移揭示」——父级 figure / cap-row 已承担，避免位移叠加。
-      // 画框只负责图片的缩放归位（is-in）与悬停光泽。
-      if (reduce || !('IntersectionObserver' in window)) {
-        frame.classList.add('is-in');
-      } else {
-        new IntersectionObserver(function (entries, obs) {
-          entries.forEach(function (e) {
-            if (!e.isIntersecting) return;
-            e.target.classList.add('is-in');
-            obs.unobserve(e.target);
-          });
-        }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 }).observe(frame);
-      }
-    }
-  );
-  // 首屏图片画框直接入场
-  var heroFrame = document.querySelector('.hero-fig .fig-frame');
-  if (heroFrame) {
-    if (reduce) heroFrame.classList.add('is-in');
-    else setTimeout(function () { heroFrame.classList.add('is-in'); }, 380);
+  /* ---------- 4. 图片画框：进入视口后缩放归位 ---------- */
+  var frames = Array.prototype.slice.call(document.querySelectorAll('.fig-frame'));
+  if (reduce || !('IntersectionObserver' in window)) {
+    frames.forEach(function (f) { f.classList.add('is-in'); });
+  } else {
+    var fio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        e.target.classList.add('is-in');
+        fio.unobserve(e.target);
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.1 });
+    frames.forEach(function (f) { fio.observe(f); });
   }
 
-  /* ---------- 4. 数字滚动 ---------- */
+  /* ---------- 5. 数字滚动 ---------- */
   var counters = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
   function runCount(el) {
     var target = parseFloat(el.getAttribute('data-count')) || 0;
@@ -125,14 +111,12 @@
     counters.forEach(runCount);
   }
 
-  /* ---------- 5. 滚动驱动：进度条 / 顶栏 / 导航高亮 / 视差 ---------- */
+  /* ---------- 6. 滚动驱动：进度条 / 顶栏 / 导航高亮 / 视差 ---------- */
   var bar = $('scrollProgress');
   var barSpan = bar ? bar.querySelector('span') : null;
   var head = document.querySelector('.site-head');
   var navLinks = Array.prototype.slice.call(document.querySelectorAll('.head-nav a[href^="#"]'));
-  var sections = navLinks.map(function (a) {
-    return document.querySelector(a.getAttribute('href'));
-  });
+  var sections = navLinks.map(function (a) { return document.querySelector(a.getAttribute('href')); });
   var parallaxEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
 
   var ticking = false;
@@ -143,9 +127,7 @@
       ticking = false;
       var y = window.pageYOffset || document.documentElement.scrollTop || 0;
       var vh = window.innerHeight || 1;
-      var docH = Math.max(
-        document.body.scrollHeight, document.documentElement.scrollHeight
-      ) - vh;
+      var docH = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight) - vh;
 
       if (barSpan) barSpan.style.transform = 'scaleX(' + (docH > 0 ? Math.min(y / docH, 1) : 0) + ')';
       if (head) head.classList.toggle('is-scrolled', y > 12);
@@ -155,13 +137,11 @@
       for (var i = 0; i < sections.length; i++) {
         var s = sections[i];
         if (!s) continue;
-        var r = s.getBoundingClientRect();
-        if (r.top <= vh * 0.35) current = i;
+        if (s.getBoundingClientRect().top <= vh * 0.35) current = i;
       }
       navLinks.forEach(function (a, i) { a.classList.toggle('is-active', i === current); });
 
-      // 视差：仅在元素可见时位移；位移量按元素高度封顶，
-      // 保证永远落在「容器裁切 + 图片余量」的安全范围内，不会外溢压住文字。
+      // 视差：位移量按元素高度封顶，绝不外溢压住文字
       if (!reduce) {
         for (var j = 0; j < parallaxEls.length; j++) {
           var el = parallaxEls[j];
@@ -170,8 +150,7 @@
           var k = parseFloat(el.getAttribute('data-parallax')) || 0;
           var raw = (rect.top + rect.height / 2 - vh / 2) * -k;
           var cap = el.offsetHeight * 0.045;
-          var offset = Math.max(-cap, Math.min(cap, raw));
-          el.style.translate = '0 ' + offset.toFixed(1) + 'px';
+          el.style.translate = '0 ' + Math.max(-cap, Math.min(cap, raw)).toFixed(1) + 'px';
         }
       }
     });
@@ -180,38 +159,36 @@
   window.addEventListener('resize', onScroll, { passive: true });
   onScroll();
 
-  /* ---------- 6. 磁吸按钮 ---------- */
-  if (!reduce && fine) {
-    Array.prototype.forEach.call(document.querySelectorAll('[data-magnetic]'), function (el) {
-      el.addEventListener('mousemove', function (e) {
-        var r = el.getBoundingClientRect();
-        var dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-        var dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-        el.style.transform = 'translate3d(' + (dx * 5).toFixed(1) + 'px,' + (dy * 4).toFixed(1) + 'px,0)';
-      });
-      el.addEventListener('mouseleave', function () { el.style.transform = ''; });
-    });
-  }
-
-  /* ---------- 7. 3D 倾斜 ---------- */
+  /* ---------- 7. 3D 倾斜（首屏演示窗） ---------- */
   if (!reduce && fine) {
     Array.prototype.forEach.call(document.querySelectorAll('[data-tilt]'), function (el) {
-      var frame = el.querySelector('.fig-frame') || el;
+      var target = el.querySelector('.demo') || el.firstElementChild || el;
       el.addEventListener('mousemove', function (e) {
         var r = el.getBoundingClientRect();
         var px = (e.clientX - r.left) / r.width - 0.5;
         var py = (e.clientY - r.top) / r.height - 0.5;
-        frame.style.setProperty('--ry', (px * 7).toFixed(2) + 'deg');
-        frame.style.setProperty('--rx', (-py * 5).toFixed(2) + 'deg');
+        target.style.setProperty('--ry', (px * 8).toFixed(2) + 'deg');
+        target.style.setProperty('--rx', (-py * 6).toFixed(2) + 'deg');
       });
       el.addEventListener('mouseleave', function () {
-        frame.style.setProperty('--ry', '0deg');
-        frame.style.setProperty('--rx', '0deg');
+        target.style.setProperty('--ry', '0deg');
+        target.style.setProperty('--rx', '0deg');
       });
     });
   }
 
-  /* ---------- 8. 光标光晕 ---------- */
+  /* ---------- 8. 玻璃环境高光：跟随光标（Ambient Highlight） ---------- */
+  if (!reduce && fine) {
+    Array.prototype.forEach.call(document.querySelectorAll('.glass'), function (el) {
+      el.addEventListener('mousemove', function (e) {
+        var r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+        el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+      }, { passive: true });
+    });
+  }
+
+  /* ---------- 9. 光标光晕 ---------- */
   var glow = $('cursorGlow');
   if (glow && !reduce && fine) {
     var gx = -999, gy = -999, tx = -999, ty = -999, gOn = false;
@@ -228,162 +205,133 @@
     })();
   }
 
-  /* ---------- 9. 首屏七巧板 Canvas 背景 ----------
-     七块基本图形缓慢漂浮、彼此连线，鼠标靠近时轻轻推开。
-     只在首屏可见时绘制，滚走即暂停。 */
-  var canvas = $('heroCanvas');
-  if (canvas && canvas.getContext && !reduce) {
-    var ctx = canvas.getContext('2d');
-    var W = 0, H = 0, dpr = 1;
-    var accent = '#a4472b', accentRGB = '164,71,43';
-    var mx = -9999, my = -9999;
-    var visible = true, raf = 0;
+  /* ---------- 10. 真实折射：生成位移贴图 ----------
+     对每个 .glass--lens 元素，按其尺寸生成一张位移贴图：
+       · 用圆角矩形 SDF 求「到边缘的距离」与「边缘法线」
+       · 距离 < refractionHeight 的区域沿法线向内推（模拟厚玻璃边缘折射）
+       · R/G 通道编码 x/y 位移，中性值 128
+     kyant0 的 lens 参数：refractionHeight ∈ [0, minCornerRadius]，
+     refractionAmount 默认等于 height；这里取 height = min(圆角, 短边*0.3)。 */
+  var lensEls = Array.prototype.slice.call(document.querySelectorAll('.glass--lens'));
+  var supportsLens = !!(window.CSS && CSS.supports && CSS.supports('backdrop-filter', 'url(#x)'));
 
-    // 七巧板的七块：2 大三角、1 中三角、2 小三角、1 正方形、1 平行四边形（中心归零）
-    var SHAPES = [
-      [[0, -1], [1, .78], [-1, .78]],
-      [[0, -1], [1, .78], [-1, .78]],
-      [[0, -.72], [.72, .55], [-.72, .55]],
-      [[0, -.5], [.5, .38], [-.5, .38]],
-      [[0, -.5], [.5, .38], [-.5, .38]],
-      [[0, -.62], [.62, 0], [0, .62], [-.62, 0]],
-      [[-.85, -.32], [.25, -.32], [.85, .32], [-.25, .32]]
-    ];
-    var pieces = [];
+  if (lensEls.length && supportsLens && !reduce) {
+    var mapCache = new Map();
 
-    function readAccent() {
-      var v = getComputedStyle(root).getPropertyValue('--accent').trim();
-      if (v) accent = v;
-      // 把 #rrggbb 解析成 rgb 分量，供 strokeStyle 拼透明度
-      if (/^#[0-9a-f]{6}$/i.test(accent)) {
-        accentRGB = parseInt(accent.slice(1, 3), 16) + ',' +
-                    parseInt(accent.slice(3, 5), 16) + ',' +
-                    parseInt(accent.slice(5, 7), 16);
-      }
+    function sdRoundBox(px, py, hw, hh, r) {
+      // 圆角矩形有符号距离：内部为负
+      var qx = Math.abs(px) - (hw - r);
+      var qy = Math.abs(py) - (hh - r);
+      var ox = Math.max(qx, 0), oy = Math.max(qy, 0);
+      return Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - r;
     }
 
-    function resize() {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = canvas.clientWidth || 1;
-      H = canvas.clientHeight || 1;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
+    function buildMap(w, h, radius) {
+      var key = w + 'x' + h + 'r' + radius;
+      if (mapCache.has(key)) return mapCache.get(key);
 
-    function seed() {
-      pieces = [];
-      var n = W < 700 ? 7 : 13;
-      for (var i = 0; i < n; i++) {
-        pieces.push({
-          shape: i % SHAPES.length,
-          x: Math.random() * W,
-          y: Math.random() * H,
-          vx: (Math.random() - 0.5) * 0.34,
-          vy: (Math.random() - 0.5) * 0.34,
-          rot: Math.random() * Math.PI * 2,
-          vr: (Math.random() - 0.5) * 0.0045,
-          size: 26 + Math.random() * 46,
-          a: 0.10 + Math.random() * 0.16
-        });
-      }
-    }
+      // 贴图分辨率：够用即可，位移贴图本身是平滑场
+      var scale = Math.min(1, 360 / Math.max(w, h));
+      var mw = Math.max(2, Math.round(w * scale));
+      var mh = Math.max(2, Math.round(h * scale));
+      var cv = document.createElement('canvas');
+      cv.width = mw; cv.height = mh;
+      var ctx = cv.getContext('2d');
+      var img = ctx.createImageData(mw, mh);
+      var d = img.data;
 
-    function draw() {
-      raf = 0;
-      if (!visible) return;
-      ctx.clearRect(0, 0, W, H);
+      var hw = w / 2, hh = h / 2;
+      var r = Math.min(radius, Math.min(hw, hh));
+      var height = Math.max(8, Math.min(r, Math.min(w, h) * 0.3)); // refractionHeight
+      var amount = height;                                          // refractionAmount
 
-      var i, j, p, q;
-      // 鼠标斥力 + 位移
-      for (i = 0; i < pieces.length; i++) {
-        p = pieces[i];
-        var dx = p.x - mx, dy = p.y - my;
-        var d2 = dx * dx + dy * dy;
-        if (d2 < 190 * 190 && d2 > 1) {
-          var d = Math.sqrt(d2);
-          var push = (190 - d) / 190 * 0.55;
-          p.x += (dx / d) * push;
-          p.y += (dy / d) * push;
-        }
-        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
-        if (p.x < -80) p.x = W + 80;
-        if (p.x > W + 80) p.x = -80;
-        if (p.y < -80) p.y = H + 80;
-        if (p.y > H + 80) p.y = -80;
-      }
+      for (var y = 0; y < mh; y++) {
+        for (var x = 0; x < mw; x++) {
+          // 映射到元素坐标（中心为原点）
+          var px = (x + 0.5) / mw * w - hw;
+          var py = (y + 0.5) / mh * h - hh;
+          var sd = sdRoundBox(px, py, hw, hh, r);
+          var depth = -sd; // 到边缘的内部距离，>0 在内部
 
-      // 连线：越近越明显
-      ctx.lineWidth = 1;
-      for (i = 0; i < pieces.length; i++) {
-        for (j = i + 1; j < pieces.length; j++) {
-          p = pieces[i]; q = pieces[j];
-          var ex = p.x - q.x, ey = p.y - q.y;
-          var dist = Math.sqrt(ex * ex + ey * ey);
-          if (dist < 210) {
-            ctx.strokeStyle = 'rgba(' + accentRGB + ',' + ((1 - dist / 210) * 0.20).toFixed(3) + ')';
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(q.x, q.y);
-            ctx.stroke();
+          var nx = 0, ny = 0, k = 0;
+          if (depth < height) {
+            // 数值求 SDF 梯度 = 边缘外法线
+            var e = 1;
+            var gx2 = sdRoundBox(px + e, py, hw, hh, r) - sdRoundBox(px - e, py, hw, hh, r);
+            var gy2 = sdRoundBox(px, py + e, hw, hh, r) - sdRoundBox(px, py - e, hw, hh, r);
+            var gl = Math.sqrt(gx2 * gx2 + gy2 * gy2) || 1;
+            nx = gx2 / gl; ny = gy2 / gl;
+            // 越靠边缘推得越狠，depth→0 时为 1，depth→height 时为 0
+            var t = 1 - Math.max(0, depth) / height;
+            k = t * t * (3 - 2 * t); // smoothstep，边缘过渡更自然
           }
+
+          // 位移方向：沿法线向内（法线指向外，故取负）
+          var dx = -nx * k * amount;
+          var dy = -ny * k * amount;
+
+          var i = (y * mw + x) * 4;
+          d[i]     = Math.max(0, Math.min(255, Math.round(128 + dx / amount * 127)));
+          d[i + 1] = Math.max(0, Math.min(255, Math.round(128 + dy / amount * 127)));
+          d[i + 2] = 128;
+          d[i + 3] = 255;
         }
       }
+      ctx.putImageData(img, 0, 0);
+      var url = cv.toDataURL('image/png');
+      mapCache.set(key, url);
+      return url;
+    }
 
-      // 图形：细描边 + 极淡填充
-      for (i = 0; i < pieces.length; i++) {
-        p = pieces[i];
-        var pts = SHAPES[p.shape];
-        ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.rot);
-        ctx.beginPath();
-        for (j = 0; j < pts.length; j++) {
-          var X = pts[j][0] * p.size, Y = pts[j][1] * p.size;
-          if (j === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    // feDisplacementMap 的 scale 以「贴图像素」为单位，需按缩放比例换算
+    function applyLens() {
+      lensEls.forEach(function (el, idx) {
+        var w = el.offsetWidth, h = el.offsetHeight;
+        if (!w || !h) return;
+        var cs = getComputedStyle(el);
+        var radius = parseFloat(cs.borderTopLeftRadius) || 26;
+        var url = buildMap(w, h, Math.round(radius));
+        // 每个元素独立滤镜，避免尺寸不同的元素共用同一张贴图
+        var fid = 'lg-lens-' + idx;
+        var f = $('lg-lens-' + idx);
+        if (!f) {
+          var svgNS = 'http://www.w3.org/2000/svg';
+          f = document.createElementNS(svgNS, 'filter');
+          f.setAttribute('id', fid);
+          // region 必须大于元素：位移取样会越过元素边界，region 太小时取样被截断
+          f.setAttribute('x', '-25%'); f.setAttribute('y', '-25%');
+          f.setAttribute('width', '150%'); f.setAttribute('height', '150%');
+          f.setAttribute('color-interpolation-filters', 'sRGB');
+          f.innerHTML =
+            '<feColorMatrix in="SourceGraphic" type="saturate" values="1.8" result="sat"/>' +
+            '<feComponentTransfer in="sat" result="cf">' +
+              '<feFuncR type="linear" slope="1.06"/><feFuncG type="linear" slope="1.06"/><feFuncB type="linear" slope="1.06"/>' +
+            '</feComponentTransfer>' +
+            '<feGaussianBlur in="cf" stdDeviation="6" result="blur"/>' +
+            '<feImage result="map" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none"/>' +
+            '<feDisplacementMap in="blur" in2="map" scale="96" xChannelSelector="R" yChannelSelector="G" result="dR"/>' +
+            '<feColorMatrix in="dR" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cR"/>' +
+            '<feDisplacementMap in="blur" in2="map" scale="66" xChannelSelector="R" yChannelSelector="G" result="dG"/>' +
+            '<feColorMatrix in="dG" type="matrix" values="0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0" result="cG"/>' +
+            '<feDisplacementMap in="blur" in2="map" scale="38" xChannelSelector="R" yChannelSelector="G" result="dB"/>' +
+            '<feColorMatrix in="dB" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0" result="cB"/>' +
+            '<feBlend in="cR" in2="cG" mode="screen" result="rg"/>' +
+            '<feBlend in="rg" in2="cB" mode="screen"/>';
+          var defs = document.querySelector('.lg-defs defs');
+          if (defs) defs.appendChild(f);
         }
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(' + accentRGB + ',' + (p.a * 0.16).toFixed(3) + ')';
-        ctx.fill();
-        ctx.lineWidth = 1.1;
-        ctx.strokeStyle = 'rgba(' + accentRGB + ',' + p.a.toFixed(3) + ')';
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      raf = requestAnimationFrame(draw);
+        var feImg = f.querySelector('feImage');
+        if (feImg) feImg.setAttribute('href', url);
+        el.style.backdropFilter = 'url(#' + fid + ')';
+        el.style.webkitBackdropFilter = 'url(#' + fid + ')';
+      });
     }
 
-    function start() { if (!raf && visible) raf = requestAnimationFrame(draw); }
-    function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
-
-    resize();
-    seed();
-    readAccent();
-    start();
-
-    window.addEventListener('resize', function () { resize(); seed(); }, { passive: true });
-
-    if (hero) {
-      hero.addEventListener('mousemove', function (e) {
-        var r = hero.getBoundingClientRect();
-        mx = e.clientX - r.left;
-        my = e.clientY - r.top;
-      }, { passive: true });
-      hero.addEventListener('mouseleave', function () { mx = -9999; my = -9999; });
-    }
-
-    // 主题切换后重读强调色
-    if ('MutationObserver' in window) {
-      new MutationObserver(readAccent).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    }
-
-    // 滚出首屏即暂停绘制
-    if ('IntersectionObserver' in window && hero) {
-      new IntersectionObserver(function (entries) {
-        visible = entries[0].isIntersecting;
-        if (visible) start(); else stop();
-      }, { threshold: 0.01 }).observe(hero);
-    }
+    applyLens();
+    var rt = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(rt);
+      rt = setTimeout(applyLens, 220);
+    }, { passive: true });
   }
 })();
