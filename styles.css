@@ -118,18 +118,74 @@ a { color: inherit; }
 .sep { color: var(--muted); margin: 0 .35em; }
 .lg-defs { position: absolute; width: 0; height: 0; pointer-events: none; }
 
-/* ---------- 3. 全局背景：流动 aurora（玻璃要有东西可折射） ---------- */
+/* ---------- 3. 全局背景：实拍照片 + 流动 aurora（玻璃要有东西可折射） ---------- */
 .bg-stage {
   position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
   background: radial-gradient(120% 90% at 50% 0%, var(--bg-2) 0%, var(--bg) 62%);
 }
+/* 照片层：真实图像给玻璃提供高对比细节，折射与色散才看得出来。
+   缓慢推拉（Ken Burns）让背景有生命感，但幅度克制，避免分散注意力。 */
+.bg-photo {
+  position: absolute; inset: -4%;
+  background-image: url("assets/bg/aurora.webp");
+  background-size: cover;
+  background-position: center 30%;
+  background-repeat: no-repeat;
+  opacity: var(--bg-photo-opacity, .58);
+  filter: saturate(1.12) contrast(1.04);
+  transform: scale(1.06);
+  animation: bgDrift 46s ease-in-out infinite alternate;
+  will-change: transform;
+}
+/* 轮换层：与主层交叉淡入淡出，两层各自漂移，换图时不会有跳变 */
+.bg-photo--alt {
+  background-image: url("assets/bg/galaxy.webp");
+  background-position: center 30%;
+  opacity: 0;
+  transition: opacity 3.2s ease-in-out;
+}
+.bg-photo--alt.is-on { opacity: var(--bg-photo-opacity, .58); }
+@keyframes bgDrift {
+  0%   { transform: scale(1.06) translate3d(0, 0, 0); }
+  50%  { transform: scale(1.12) translate3d(-1.6%, 1.2%, 0); }
+  100% { transform: scale(1.08) translate3d(1.4%, -1.4%, 0); }
+}
+/* 压暗层：保证正文对比度，同时把照片往「深色氛围」收，让玻璃高光更突出 */
+.bg-scrim {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--bg) 42%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--bg) 54%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 40%, transparent) 38%,
+      color-mix(in srgb, var(--bg) 62%, transparent) 68%,
+      color-mix(in srgb, var(--bg) 84%, transparent) 100%);
+}
+[data-theme="light"] .bg-scrim {
+  background:
+    radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--bg) 50%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--bg) 56%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 40%, transparent) 40%,
+      color-mix(in srgb, var(--bg) 58%, transparent) 72%,
+      color-mix(in srgb, var(--bg) 78%, transparent) 100%);
+}
+/* 浅色下照片要更通透：玻璃需要背后有色彩可折射，否则表面发灰。
+   浅色主题换用明亮通透的波浪图：极光/银河是暗调照片，压在浅底上会发脏。 */
+[data-theme="light"] .bg-photo {
+  background-image: url("assets/bg/wave.webp");
+  opacity: var(--bg-photo-opacity-light, .74);
+  filter: saturate(1.2) contrast(1.02);
+}
+[data-theme="light"] .bg-photo--alt { background-image: url("assets/bg/bubbles.webp"); }
+[data-theme="light"] .bg-photo--alt.is-on { opacity: var(--bg-photo-opacity-light, .74); }
 .orb {
   position: absolute; border-radius: 50%;
   filter: blur(90px);
-  opacity: .72;
+  opacity: .5;
   will-change: transform;
 }
-[data-theme="light"] .orb { opacity: .55; filter: blur(100px); }
+[data-theme="light"] .orb { opacity: .4; filter: blur(100px); }
 .orb--1 { width: 52vw; height: 52vw; max-width: 720px; max-height: 720px; top: -18%; left: -10%;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 62%, transparent), transparent 66%);
   animation: orbA 26s ease-in-out infinite alternate; }
@@ -711,6 +767,8 @@ figcaption { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
     opacity: 1 !important; transform: none !important; transition: none !important;
   }
   .orb, .eyebrow i, .demo-badge i, .update-note .pulse { animation: none !important; }
+  .bg-photo { animation: none !important; transform: scale(1.04) !important; }
+  .bg-photo--alt { display: none !important; }
   .fig-frame img { transform: none !important; }
   .cursor-glow, .scroll-progress { display: none !important; }
   .demo { transform: none !important; }

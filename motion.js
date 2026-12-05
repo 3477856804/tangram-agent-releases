@@ -334,4 +334,37 @@
       rt = setTimeout(applyLens, 220);
     }, { passive: true });
   }
+
+  /* ---- 背景照片缓慢轮换 ----
+     只轮换暗色调的三张：极光 / 银河 / 波浪。亮色系的 bubbles 会抢文字焦点，不用。
+     两层交叉淡入淡出（CSS transition 3.2s），各自独立漂移，换图无跳变。 */
+  (function () {
+    var base = document.getElementById('bgPhoto');
+    var alt = document.getElementById('bgPhotoAlt');
+    if (!base || !alt || reduce) return;
+    var shots = [
+      'assets/bg/aurora.webp',
+      'assets/bg/galaxy.webp',
+      'assets/bg/wave.webp'
+    ];
+    var cur = 0;      // base 当前显示的索引
+    var showingAlt = false;
+    // 预加载，避免淡入时空白
+    shots.forEach(function (src) { var im = new Image(); im.src = src; });
+    setInterval(function () {
+      var next = (cur + 1) % shots.length;
+      if (!showingAlt) {
+        alt.style.backgroundImage = 'url("' + shots[next] + '")';
+        alt.classList.add('is-on');
+        showingAlt = true;
+      } else {
+        // alt 已在显示：把它「转正」到 base，再让 alt 淡出
+        base.style.backgroundImage = 'url("' + shots[next] + '")';
+        alt.classList.remove('is-on');
+        showingAlt = false;
+      }
+      cur = next;
+    }, 22000);
+  })();
+
 })();
