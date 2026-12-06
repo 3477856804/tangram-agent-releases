@@ -41,12 +41,15 @@
       '<div class="boot-scan"></div>' +
       '<button type="button" class="boot-skip">跳过</button>';
     document.body.appendChild(wrap);
+    // 开场期间暂停背景层的持续动画，避免 40+ 动画同时启动造成首屏卡顿
+    root.classList.add('boot-active');
 
     var done = false;
     function finish() {
       if (done) return;
       done = true;
       wrap.classList.add('is-out');
+      root.classList.remove('boot-active'); // 立即恢复背景动画
       try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
       setTimeout(function () {
         if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
