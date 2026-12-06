@@ -579,8 +579,11 @@ figcaption { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
 
 /* ---------- 11. 能力卡片 ---------- */
 .cap-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
-.cap-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
-.cap-card:hover { transform: translateY(-5px); }
+.cap-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; transform-style: preserve-3d; }
+/* 3D 倾斜由 ambient.js 写入 --rx/--ry，与 hover 抬升合成 */
+.cap-card:hover {
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-5px);
+}
 .cap-card .fig-frame { border-radius: 0; }
 .cap-body { padding: 26px 28px 30px; }
 .cap-no { font-family: var(--mono); font-size: 11.5px; letter-spacing: .14em; color: var(--accent); }
@@ -1512,4 +1515,95 @@ figcaption { font-family: var(--mono); font-size: 10.5px; letter-spacing: .04em;
   .scroll-cue i { animation: none !important; }
   .stat-ring-fg { transition: none !important; stroke-dashoffset: var(--off, 0) !important; }
   .cap-card:hover .fig-frame img { transform: none !important; }
+}
+
+/* ============================================================
+   20. 持续动效层（ambient.js）—— 让静止时也有生命感
+   全部为装饰层：pointer-events:none，绝不吞点击。
+   ============================================================ */
+
+/* 星尘粒子画布：在 .bg-stage 内，内容之下 */
+.bg-stardust {
+  position: absolute; inset: 0; z-index: 1;
+  pointer-events: none; opacity: .9;
+}
+[data-theme="light"] .bg-stardust { opacity: .55; }
+
+/* 玻璃周期扫光：span 做裁剪框，i 做斜向扫光条 */
+.glass > .glass-sheen {
+  position: absolute; inset: 0; border-radius: inherit;
+  overflow: hidden; pointer-events: none; z-index: 1;
+}
+.glass > .glass-sheen > i {
+  position: absolute; top: -60%; left: -70%;
+  width: 42%; height: 220%;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    color-mix(in srgb, #fff 22%, transparent) 48%,
+    color-mix(in srgb, var(--accent) 26%, transparent) 55%,
+    transparent 100%);
+  transform: rotate(18deg) translate3d(-140%, 0, 0);
+  animation: sheenSweep 8.5s cubic-bezier(.45, 0, .25, 1) infinite;
+  animation-delay: var(--sheen-delay, 0s);
+  will-change: transform;
+}
+[data-theme="light"] .glass > .glass-sheen > i {
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 255, 255, .85) 48%,
+    color-mix(in srgb, var(--accent) 16%, transparent) 55%,
+    transparent 100%);
+}
+@keyframes sheenSweep {
+  0%   { transform: rotate(18deg) translate3d(-140%, 0, 0); opacity: 0; }
+  6%   { opacity: .9; }
+  22%  { transform: rotate(18deg) translate3d(340%, 0, 0); opacity: 0; }
+  100% { transform: rotate(18deg) translate3d(340%, 0, 0); opacity: 0; }
+}
+
+/* 句号流光：渐变沿文字缓慢流动 */
+.period {
+  background-size: 220% 100%;
+  animation: periodFlow 7s ease-in-out infinite alternate;
+}
+@keyframes periodFlow {
+  0%   { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+/* 视口进入脉冲：一次性柔光，不是常驻动画 */
+.is-pulsed { animation: enterPulse .9s var(--ease) 1; }
+@keyframes enterPulse {
+  0%   { box-shadow: var(--glass-shadow), 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+  35%  { box-shadow: var(--glass-shadow), 0 0 0 4px color-mix(in srgb, var(--accent) 24%, transparent); }
+  100% { box-shadow: var(--glass-shadow), 0 0 0 0 color-mix(in srgb, var(--accent) 0%, transparent); }
+}
+
+/* 悬浮玻璃胶囊：顶部一道极慢的环境扫光，强调「浮」 */
+.head-inner { overflow: hidden; }
+.head-inner::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  pointer-events: none; z-index: 0;
+  background: linear-gradient(100deg,
+    transparent 20%, color-mix(in srgb, #fff 14%, transparent) 50%, transparent 80%);
+  transform: translate3d(-120%, 0, 0);
+  animation: headSheen 12s ease-in-out infinite;
+}
+@keyframes headSheen {
+  0%, 60% { transform: translate3d(-120%, 0, 0); }
+  78%     { transform: translate3d(120%, 0, 0); }
+  100%    { transform: translate3d(120%, 0, 0); }
+}
+
+/* 演示窗场景切换时的柔和呼吸，强化自动轮播的可感知度 */
+.demo-body.is-swapping { opacity: .72; }
+
+/* 降级：减少动态效果时，持续动效全停，但功能保留 */
+@media (prefers-reduced-motion: reduce) {
+  .bg-stardust { display: none !important; }
+  .glass > .glass-sheen { display: none !important; }
+  .period { animation: none !important; background-size: auto; }
+  .is-pulsed { animation: none !important; }
+  .head-inner::after { display: none !important; }
+  .cap-card:hover { transform: translateY(-5px) !important; }
 }
