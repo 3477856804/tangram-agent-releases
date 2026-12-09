@@ -135,14 +135,21 @@
 
   /* ================= 首屏视差 ================= */
   var heroInner = document.querySelector('.hero-inner');
-  var heroShift = 0;
+  var heroShift = 0, heroFade = 1;
   function writeHero() {
     if (!heroInner || reduceMotion) return;
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
     var next = Math.round(clamp(y * 0.14, 0, 96) * 100) / 100;
-    if (Math.abs(next - heroShift) < 0.5) return;
-    heroShift = next;
-    heroInner.style.setProperty('--hero-shift', next + 'px');
+    if (Math.abs(next - heroShift) > 0.5) {
+      heroShift = next;
+      heroInner.style.setProperty('--hero-shift', next + 'px');
+    }
+    // 首屏随滚动淡出：位移下沉 + 透明衰减，形成一层浅浅的景深
+    var f = Math.round(clamp(1 - y / Math.max(heroH * 0.72, 1), 0, 1) * 50) / 50;
+    if (Math.abs(f - heroFade) > 0.02) {
+      heroFade = f;
+      heroInner.style.opacity = f >= 1 ? '' : String(f);
+    }
   }
 
   /* ================= 舞台入场编排 ================= */
@@ -206,7 +213,7 @@
 
   /* ================= 卡片指针聚光 ================= */
   if (!reduceMotion && finePointer) {
-    $$('[data-tilt]').forEach(function (card) {
+    $$('[data-tilt],.dl').forEach(function (card) {
       card.addEventListener('pointermove', function (e) {
         var r = card.getBoundingClientRect();
         card.style.setProperty('--mx', (e.clientX - r.left).toFixed(0) + 'px');
