@@ -231,7 +231,7 @@ section[id]{scroll-margin-top:calc(var(--nav-h) + 12px)}
 
 /* —— 7 深色带：光跟手走 —— */
 .band--ink::after{
-  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:0;
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:0;animation:none;
   width:auto;aspect-ratio:auto;left:0;top:0;right:0;bottom:0;
   background:radial-gradient(420px circle at var(--ax,50%) var(--ay,40%),rgba(111,180,255,.16),transparent 66%);
   opacity:0;transition:opacity .45s var(--ease);
