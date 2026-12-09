@@ -22,24 +22,82 @@
 <link rel="icon" href="assets/brand/icon-512.png" sizes="512x512" type="image/png">
 <link rel="apple-touch-icon" href="assets/brand/apple-touch-icon.png">
 <link rel="mask-icon" href="assets/brand/favicon.svg" color="#111112">
-<link rel="preload" href="styles.css" as="style">
+<link rel="preload" href="styles.css" as="style" fetchpriority="high">
 <link rel="stylesheet" href="styles.css">
+<link rel="dns-prefetch" href="//api.github.com">
+<link rel="preconnect" href="https://api.github.com" crossorigin>
+<link rel="preload" href="app.js" as="script">
+<link rel="preload" href="motion.js" as="script">
 <script>document.documentElement.classList.add('js');</script>
 <style>
-  /* 首屏关键样式：HTML 一到就能正确绘制，不等整张样式表 */
+  /* 首屏关键样式：HTML 一到就能正确绘制；styles.css 为阻塞样式表，作为完整设计源 */
   html{background:#FCFCFC;color-scheme:light}
   body{margin:0;background:#FCFCFC;color:#111112;
     font-family:"SF Pro Display",-apple-system,BlinkMacSystemFont,"Segoe UI","Inter","PingFang SC","HarmonyOS Sans SC","MiSans","Noto Sans SC","Microsoft YaHei",sans-serif;
     -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0}
+  ul{margin:0;padding:0;list-style:none}
+  h1,p{margin:0}
   .wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 24px}
-  .hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
-    position:relative;padding:120px 0 96px;text-align:center}
-  .hero-title{margin:0;font-size:clamp(38px,6.6vw,74px);line-height:1.06;letter-spacing:-.035em;font-weight:600}
-  .hero-sub{margin:22px auto 0;max-width:520px;color:#6E7178;font-size:clamp(15px,1.35vw,17px);line-height:1.6}
-  .nav{position:fixed;inset:0 0 auto;height:68px;z-index:60;background:rgba(252,252,252,.86);
+  .skip{position:fixed;top:8px;left:50%;translate:-50% -200%;z-index:200;
+    padding:10px 16px;border-radius:999px;background:#111112;color:#fff;font-size:13px;font-weight:600}
+  .progress{position:fixed;inset:0 0 auto;height:2px;z-index:80;background:transparent;pointer-events:none}
+  .progress span{display:block;height:100%;width:100%;transform:scaleX(0);transform-origin:0 50%;background:#0064D4}
+  .nav{position:fixed;inset:0 0 auto;height:68px;z-index:70;background:rgba(252,252,252,.86);
     -webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);
-    border-bottom:1px solid transparent;transition:border-color .3s}
-  @media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+    border-bottom:1px solid transparent}
+  .nav-in{display:flex;align-items:center;justify-content:space-between;height:100%;gap:16px}
+  .brand{display:inline-flex;align-items:center;gap:9px;min-width:0}
+  .brand-mark{display:grid;place-items:center;color:#111112;flex:none}
+  .brand-text{font-size:16.5px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
+  .brand-latin{font-size:10.5px;font-weight:600;letter-spacing:.14em;color:#8A8D94;padding-top:2px}
+  .pill-btn{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:999px;
+    background:#EFEFEF;color:#111112;font-size:14px;font-weight:600;letter-spacing:-.005em}
+  .hero{min-height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    position:relative;padding:calc(68px + 68px) 0 118px;text-align:center;isolation:isolate}
+  .hero-inner{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center}
+  .hero-mark{display:block;margin-bottom:24px;animation:markIn 1.1s cubic-bezier(.16,1,.3,1) both}
+  .crest{display:grid;place-items:center;width:88px;height:88px;border-radius:50%;
+    background:linear-gradient(180deg,#fff,#F7F7F6);border:1px solid rgba(17,17,18,.08);color:#111112;
+    box-shadow:0 1px 2px rgba(17,17,18,.04),0 22px 40px -26px rgba(17,17,18,.34),0 0 0 7px rgba(0,100,212,.035)}
+  .crest svg{width:46px;height:49px;display:block}
+  .hero-title{font-size:clamp(38px,6.6vw,74px);line-height:1.06;letter-spacing:-.035em;font-weight:600;
+    margin:0;text-wrap:balance}
+  .hero-title .w{display:inline-block;animation:wordUp .8s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i) * 46ms)}
+  .emoji-w{vertical-align:-.02em;margin:0 .06em}
+  .emoji{display:inline-block;font-size:.78em;line-height:1;animation:emojiBob 4.6s 1.2s ease-in-out infinite;transform-origin:50% 80%}
+  .br-wide{display:none}
+  .hero-sub{margin:22px auto 0;max-width:520px;color:#6E7178;font-size:clamp(15px,1.35vw,17px);
+    line-height:1.6;letter-spacing:-.005em;min-height:1.6em}
+  .launch{width:100%;max-width:528px;margin:34px auto 0;display:flex;flex-direction:column;gap:10px;
+    animation:wordUp .9s .36s cubic-bezier(.16,1,.3,1) both}
+  .dl-bar{display:flex;align-items:center;gap:8px;padding:8px;border-radius:22px;background:#fff;
+    border:1px solid rgba(17,17,18,.08);box-shadow:0 1px 2px rgba(17,17,18,.04),0 24px 48px -32px rgba(17,17,18,.30)}
+  .dl-bar .picker{flex:1;min-width:0}
+  .dl-bar .btn-blue{flex:none;height:52px;padding:0 30px;border-radius:16px;font-size:16px}
+  .picker{position:relative}
+  .picker-btn{width:100%;height:52px;display:flex;align-items:center;gap:10px;padding:0 16px;
+    background:transparent;border:1px solid transparent;border-radius:16px;text-align:left}
+  .picker-os{font-size:16px;font-weight:600;letter-spacing:-.01em}
+  .picker-hint{font-size:13.5px;color:#8A8D94;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .picker-caret{margin-left:auto;flex:none;color:#6E7178}
+  .picker-menu{position:absolute;left:-8px;right:-8px;top:calc(100% + 14px);z-index:40;padding:6px;
+    background:#fff;border:1px solid rgba(17,17,18,.08);border-radius:16px;opacity:0;visibility:hidden}
+  .btn-blue{position:relative;overflow:hidden;height:52px;border-radius:16px;display:flex;align-items:center;
+    justify-content:center;gap:8px;background:#0064D4;color:#fff;font-size:17px;font-weight:600;letter-spacing:-.01em;
+    box-shadow:0 1px 2px rgba(0,80,170,.25),0 10px 24px -14px rgba(0,100,212,.7)}
+  .fine{margin:6px 0 0;font-size:12.5px;line-height:1.65;color:#8A8D94}
+  .fine a{color:#6E7178;border-bottom:1px solid rgba(17,17,18,.14)}
+  .learn-pill{position:absolute;left:50%;bottom:34px;translate:-50% 0;display:inline-flex;align-items:center;gap:7px;
+    height:40px;padding:0 18px;border-radius:999px;background:#fff;border:1px solid rgba(17,17,18,.08);
+    box-shadow:0 1px 2px rgba(17,17,18,.05),0 10px 22px -16px rgba(17,17,18,.35);
+    font-size:13.5px;font-weight:600;color:#111112;animation:wordUp 1s .95s cubic-bezier(.16,1,.3,1) both}
+  /* 首帧防闪：脚本控制显隐的浮层先藏住 */
+  .rail,.quick,.toast,.picker-menu{opacity:0;visibility:hidden}
+  @keyframes wordUp{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  @keyframes markIn{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes emojiBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-5deg)}}
 </style>
 </head>
 <body>
@@ -73,8 +131,14 @@
 
   <!-- ================= 首屏 ================= -->
   <section class="hero" id="top">
+    <div class="hero-atmos" aria-hidden="true">
+      <span class="hero-glow"></span>
+      <span class="hero-spot" id="heroSpot"></span>
+    </div>
+
     <div class="hero-inner wrap">
       <span class="hero-mark" aria-hidden="true">
+        <span class="crest-ring"></span>
         <span class="crest"><svg viewBox="0 0 896 945" width="58" height="61" fill="currentColor" fill-rule="evenodd"><path d="M236,738 L234,944 L289,892 L300,806Z M583,680 L583,834 L585,837 L608,836 L597,944 L657,887 L683,783Z M789,459 L585,670 L846,941 L845,689 L812,688 L812,579 L815,576 L895,645 L895,565Z M364,458 L161,652 L230,717 L361,850 L362,674 L579,672Z M289,215 L156,347 L157,643 L361,448 L361,325Z M294,209 L367,320 L470,320 L479,280 L373,209Z M155,210 L190,258 L230,260 L282,209Z M636,97 L633,94 L556,93 L554,2 L514,0 L509,4 L508,94 L354,96 L352,199 L399,200 L400,140 L633,140 L636,137Z M0,98 L0,138 L5,140 L236,141 L237,199 L284,202 L284,96 L127,93 L126,2 L123,0 L85,0 L80,4 L79,94 L4,94Z"/></svg></span>
       </span>
 
@@ -111,7 +175,24 @@
       了解详情
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m0 0l-6-6m6 6l6-6"/></svg>
     </a>
+    <span class="hero-bottom" aria-hidden="true"></span>
   </section>
+
+  <!-- ================= 关键词跑马灯 ================= -->
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <div class="ticker-group">
+        <span>端侧推理</span><i></i><span>Linux 沙箱</span><i></i><span>持久记忆</span><i></i>
+        <span>五个平台</span><i></i><span>0 字节上传</span><i></i><span>可回看审计</span><i></i>
+        <span>缺工具就自己造</span><i></i><span>断网可用</span><i></i>
+      </div>
+      <div class="ticker-group">
+        <span>端侧推理</span><i></i><span>Linux 沙箱</span><i></i><span>持久记忆</span><i></i>
+        <span>五个平台</span><i></i><span>0 字节上传</span><i></i><span>可回看审计</span><i></i>
+        <span>缺工具就自己造</span><i></i><span>断网可用</span><i></i>
+      </div>
+    </div>
+  </div>
 
   <!-- ================= 能力 ================= -->
   <section class="band" id="features">
@@ -119,6 +200,12 @@
       <p class="eyebrow" data-reveal>能力</p>
       <h2 class="sec-title" data-reveal>为你的整个数字生活而造</h2>
       <p class="sec-sub" data-reveal data-delay="80">从整理一堆资料，到跑完一段代码、把结果发出去——整件事都在你的电脑上完成。</p>
+
+      <div class="stats" data-reveal data-delay="150">
+        <div class="stat"><b data-count="5" data-suffix=" 个">5 个</b><span>平台覆盖</span></div>
+        <div class="stat"><b>0 字节</b><span>数据上传</span></div>
+        <div class="stat"><b data-count="100" data-suffix="%">100%</b><span>端侧推理</span></div>
+      </div>
 
       <div class="feats">
 
@@ -275,19 +362,19 @@
           <span class="card-kicker">原理</span>
           <h3>模型跑在你的机器上，意味着什么</h3>
           <p>端侧推理、沙箱隔离与持久记忆三者如何配合，以及为什么延迟能低到不用等。</p>
-          <span class="card-more">看能力细节 →</span>
+          <span class="card-more">看能力细节 <span aria-hidden="true">→</span></span>
         </a>
         <a class="card" href="#faq" data-reveal data-delay="80" data-tilt>
           <span class="card-kicker">信任</span>
           <h3>你的文件不会离开这台电脑</h3>
           <p>权限、审计与授权模型：它能看到什么、能做什么，全部由你决定。</p>
-          <span class="card-more">看常见问题 →</span>
+          <span class="card-more">看常见问题 <span aria-hidden="true">→</span></span>
         </a>
         <a class="card" href="#download" data-reveal data-delay="160" data-tilt>
           <span class="card-kicker">开始</span>
           <h3>五个平台，一个安装包的距离</h3>
           <p>Windows、macOS、Linux、Android、iOS。装上即用，App 内自动更新。</p>
-          <span class="card-more">去下载 →</span>
+          <span class="card-more">去下载 <span aria-hidden="true">→</span></span>
         </a>
       </div>
     </div>
@@ -305,31 +392,31 @@
           <span class="dl-os">Windows</span>
           <span class="dl-fmt">.exe · 单文件便携版</span>
           <span class="dl-size" data-size>—</span>
-          <span class="dl-go">下载 ↓</span>
+          <span class="dl-go">下载 <span aria-hidden="true">↓</span></span>
         </a>
         <a class="dl" href="/dl/macos" data-reveal data-delay="60">
           <span class="dl-os">macOS</span>
           <span class="dl-fmt">.dmg · Apple Silicon</span>
           <span class="dl-size" data-size>—</span>
-          <span class="dl-go">下载 ↓</span>
+          <span class="dl-go">下载 <span aria-hidden="true">↓</span></span>
         </a>
         <a class="dl" href="/dl/linux" data-reveal data-delay="120">
           <span class="dl-os">Linux</span>
           <span class="dl-fmt">.AppImage · 单文件</span>
           <span class="dl-size" data-size>—</span>
-          <span class="dl-go">下载 ↓</span>
+          <span class="dl-go">下载 <span aria-hidden="true">↓</span></span>
         </a>
         <a class="dl" href="/dl/android" data-reveal data-delay="180">
           <span class="dl-os">Android</span>
           <span class="dl-fmt">.apk · arm64 · 支持 OTA</span>
           <span class="dl-size" data-size>—</span>
-          <span class="dl-go">下载 ↓</span>
+          <span class="dl-go">下载 <span aria-hidden="true">↓</span></span>
         </a>
         <a class="dl" href="/dl/ios" data-reveal data-delay="240">
           <span class="dl-os">iOS</span>
           <span class="dl-fmt">.ipa · 未签名，需自签</span>
           <span class="dl-size" data-size>—</span>
-          <span class="dl-go">下载 ↓</span>
+          <span class="dl-go">下载 <span aria-hidden="true">↓</span></span>
         </a>
         <div class="dl-note" data-reveal data-delay="300">
           <span class="pulse" aria-hidden="true"></span>
@@ -366,6 +453,7 @@
 
 <!-- ================= 页脚 ================= -->
 <footer class="foot">
+  <span class="foot-mark" aria-hidden="true">TANGRAM</span>
   <div class="wrap foot-in">
     <div class="foot-brand">
       <span class="brand-mark" aria-hidden="true">
@@ -383,6 +471,20 @@
     <p class="foot-fine">七块基本图形，无穷种拼法。© <span id="year">2026</span> 檀阁瑞木</p>
   </div>
 </footer>
+
+<nav class="rail" id="rail" aria-label="页面章节">
+  <a href="#top" data-spy="top"><span>概览</span><i></i></a>
+  <a href="#features" data-spy="features"><span>能力</span><i></i></a>
+  <a href="#tour" data-spy="tour"><span>走查</span><i></i></a>
+  <a href="#learn" data-spy="learn"><span>延伸</span><i></i></a>
+  <a href="#download" data-spy="download"><span>下载</span><i></i></a>
+  <a href="#faq" data-spy="faq"><span>问答</span><i></i></a>
+</nav>
+
+<div class="quick" id="quick" aria-hidden="true">
+  <span class="quick-os" id="quickOs">Windows</span>
+  <a class="quick-go" id="quickGo" href="/dl/windows" tabindex="-1">下载</a>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

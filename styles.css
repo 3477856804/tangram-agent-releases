@@ -862,3 +862,296 @@ h1,h2,h3,p{margin:0}
   .hero-mark .ink{stroke-dashoffset:0}
   .meter span{transform:none}
 }
+
+/* ==========================================================================
+   2026-12 增量层：氛围、章节导轨、数据条、舞台 3D、微交互
+   约束：只动 transform / opacity / 颜色；不引入位图、第三方脚本与字体。
+   性能：首屏氛围合并为单层渐变；3D 只在指针交互时启用；离屏动画暂停。
+   ========================================================================== */
+
+/* ---------- 常驻合成层收敛 ---------- */
+.ui{will-change:auto}
+.card{will-change:auto}
+
+/* ---------- 首屏氛围 ---------- */
+.hero-atmos{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.hero-glow{
+  position:absolute;inset:-12%;
+  background:
+    radial-gradient(42% 38% at 16% 10%,rgba(0,100,212,.16) 0%,rgba(0,100,212,0) 70%),
+    radial-gradient(38% 34% at 86% 6%,rgba(255,178,84,.2) 0%,rgba(255,178,84,0) 72%),
+    radial-gradient(58% 46% at 50% 102%,rgba(17,17,18,.05) 0%,rgba(17,17,18,0) 68%);
+  animation:skyDrift 42s ease-in-out infinite alternate;
+}
+.hero.is-off .hero-glow{animation-play-state:paused}
+.hero-spot{
+  position:absolute;left:0;top:0;width:620px;height:620px;margin:-310px 0 0 -310px;
+  background:radial-gradient(circle,rgba(0,100,212,.1) 0%,rgba(0,100,212,0) 62%);
+  opacity:0;transition:opacity .5s var(--ease);
+  transform:translate3d(var(--sx,-9999px),var(--sy,-9999px),0);
+}
+.hero.is-pointing .hero-spot{opacity:1}
+.hero-bottom{
+  position:absolute;inset:auto 0 0;height:120px;z-index:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(252,252,252,0),rgba(252,252,252,.9));
+}
+
+/* 鹿形标志外的旋转微光环 */
+.hero-mark{position:relative}
+.crest-ring{
+  position:absolute;left:50%;top:50%;width:134px;height:134px;translate:-50% -50%;
+  border-radius:50%;pointer-events:none;opacity:.8;
+  background:conic-gradient(from 0deg,rgba(0,100,212,0),rgba(0,100,212,.5) 18%,rgba(0,100,212,0) 42%,rgba(255,178,84,.32) 66%,rgba(0,100,212,0) 88%);
+  -webkit-mask:radial-gradient(closest-side,transparent 80%,#000 81%);
+  mask:radial-gradient(closest-side,transparent 80%,#000 81%);
+  animation:spin 15s linear infinite;
+}
+.crest{animation:crestFloat 7.5s 1.1s ease-in-out infinite}
+
+/* 首屏随滚动轻微上移（JS 写入 --hero-shift） */
+.hero-inner{transform:translateY(var(--hero-shift,0px))}
+
+/* ---------- 能力关键词跑马灯 ---------- */
+.ticker{
+  position:relative;z-index:2;
+  padding:15px 0;overflow:hidden;
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(255,255,255,.65),rgba(250,250,249,.9));
+}
+.ticker::before,.ticker::after{
+  content:"";position:absolute;top:0;bottom:0;width:72px;z-index:2;pointer-events:none;
+}
+.ticker::before{left:0;background:linear-gradient(90deg,#FCFCFC,rgba(252,252,252,0))}
+.ticker::after{right:0;background:linear-gradient(270deg,#FCFCFC,rgba(252,252,252,0))}
+.ticker-track{display:flex;width:max-content;animation:tickerMove 46s linear infinite}
+.ticker.is-off .ticker-track{animation-play-state:paused}
+.ticker-group{
+  display:flex;align-items:center;gap:clamp(20px,2.6vw,36px);
+  padding-right:clamp(20px,2.6vw,36px);
+  font-size:13px;font-weight:550;letter-spacing:.01em;color:var(--muted);
+  white-space:nowrap;
+}
+.ticker-group i{
+  width:4px;height:4px;border-radius:1px;background:rgba(0,100,212,.45);
+  rotate:45deg;flex:none;
+}
+.ticker:hover .ticker-track{animation-play-state:paused}
+
+/* ---------- 数据条 ---------- */
+.stats{
+  display:flex;align-items:stretch;justify-content:center;
+  margin-top:clamp(26px,3.2vw,40px);
+}
+.stat{padding:0 clamp(16px,2.6vw,34px);text-align:center;border-left:1px solid var(--line-strong)}
+.stat:first-child{border-left:0}
+.stat b{
+  display:block;font-size:clamp(25px,2.8vw,34px);font-weight:600;
+  letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums;
+}
+.stat span{display:block;margin-top:7px;font-size:11.5px;letter-spacing:.08em;color:var(--muted)}
+
+/* ---------- 右侧章节导轨 ---------- */
+.rail{
+  position:fixed;right:20px;top:50%;translate:0 -50%;z-index:65;
+  display:flex;flex-direction:column;gap:14px;
+  opacity:0;pointer-events:none;transition:opacity .5s var(--ease);
+}
+.rail.is-on{opacity:1;pointer-events:auto}
+.rail a{display:flex;align-items:center;justify-content:flex-end;gap:9px}
+.rail span{
+  font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);
+  opacity:0;translate:6px 0;transition:opacity .25s var(--ease),translate .25s var(--ease);
+  padding:2px 4px;border-radius:4px;background:rgba(252,252,252,.7);
+}
+.rail i{
+  width:7px;height:7px;border-radius:999px;flex:none;
+  background:rgba(17,17,18,.16);
+  transition:background .3s var(--ease),transform .3s var(--ease),box-shadow .3s var(--ease);
+}
+.rail a:hover span,.rail a.is-active span{opacity:1;translate:0}
+.rail a:hover i{background:rgba(17,17,18,.4)}
+.rail a.is-active i{background:var(--blue);transform:scale(1.25);box-shadow:0 0 0 3px rgba(0,100,212,.13)}
+
+/* ---------- 吸底快速下载 ---------- */
+.quick{
+  position:fixed;right:24px;bottom:24px;z-index:72;
+  display:flex;align-items:center;gap:10px;
+  padding:7px 7px 7px 15px;border-radius:999px;
+  background:rgba(255,255,255,.9);
+  -webkit-backdrop-filter:saturate(180%) blur(12px);
+  backdrop-filter:saturate(180%) blur(12px);
+  border:1px solid var(--line);
+  box-shadow:0 2px 6px rgba(17,17,18,.04),0 18px 40px -22px rgba(17,17,18,.34);
+  opacity:0;translate:0 16px;visibility:hidden;
+  transition:opacity .4s var(--ease),translate .4s var(--ease);
+}
+.quick.is-on{opacity:1;translate:0;visibility:visible;pointer-events:auto}
+.quick-os{font-size:13px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.quick-go{
+  display:inline-flex;align-items:center;height:33px;padding:0 15px;border-radius:999px;
+  background:var(--blue);color:#fff;font-size:13px;font-weight:600;
+  transition:background .2s var(--ease),transform .2s var(--ease);
+}
+.quick-go:hover{background:var(--blue-hover)}
+.quick-go:active{transform:scale(.97)}
+
+/* ---------- 分节氛围 ---------- */
+.band{
+  background:
+    radial-gradient(120% 62% at 50% -14%,rgba(255,255,255,.92) 0%,rgba(255,255,255,0) 58%),
+    var(--tint);
+}
+.band--white{
+  background:
+    radial-gradient(120% 62% at 50% -14%,rgba(255,255,255,.9) 0%,rgba(255,255,255,0) 58%),
+    var(--bg);
+}
+
+/* ---------- 舞台：3D 倾斜 + 高光 ---------- */
+.stage{
+  contain:layout paint;
+  transition:transform .55s var(--ease-out),box-shadow .45s var(--ease);
+}
+.stage.is-tilting{
+  transform:perspective(1300px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:transform .1s linear;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 30px 60px -40px rgba(17,17,18,.5);
+}
+.stage-glare{
+  position:absolute;inset:0;z-index:6;border-radius:inherit;pointer-events:none;
+  opacity:0;transition:opacity .35s var(--ease);
+  background:radial-gradient(460px circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.34) 0%,rgba(255,255,255,0) 60%);
+}
+.stage.is-tilting .stage-glare{opacity:1}
+
+/* 舞台内的浮层入场编排 */
+.js .stage .ui{opacity:0}
+.js .stage.is-live .ui{
+  animation:uiIn .82s var(--ease-out) forwards;
+  animation-delay:calc(var(--ui-i,0) * 95ms + 70ms);
+}
+
+/* ---------- 卡片：指针聚光 ---------- */
+.card{overflow:hidden}
+.card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(340px circle at var(--mx,50%) var(--my,50%),rgba(0,100,212,.09),rgba(0,100,212,0) 66%);
+  opacity:0;transition:opacity .4s var(--ease);z-index:0;
+}
+.card:hover::before{opacity:1}
+.card>*{position:relative;z-index:1}
+.card-more span{display:inline-block;transition:translate .3s var(--ease)}
+.card:hover .card-more span{translate:4px 0}
+
+/* ---------- 下载卡：扫光 ---------- */
+.dl{position:relative;overflow:hidden}
+.dl::after{
+  content:"";position:absolute;inset:-30% -60%;pointer-events:none;
+  background:linear-gradient(100deg,rgba(255,255,255,0) 42%,rgba(0,100,212,.08) 50%,rgba(255,255,255,0) 58%);
+  transform:translateX(-55%);transition:transform .95s var(--ease);
+}
+.dl:hover::after{transform:translateX(55%)}
+.dl.is-current{border-color:rgba(0,100,212,.3);
+  background:linear-gradient(180deg,rgba(0,100,212,.045),rgba(255,255,255,0) 70%),var(--white)}
+.dl.is-current .dl-os::after{
+  content:"本机";margin-left:8px;vertical-align:2px;
+  font-size:10px;font-weight:700;letter-spacing:.06em;color:var(--blue);
+  background:rgba(0,100,212,.09);padding:2px 6px;border-radius:5px;
+}
+.dl-go span{display:inline-block;transition:translate .3s var(--ease)}
+.dl:hover .dl-go span{translate:0 3px}
+
+/* ---------- 视频卡：播放环呼吸 ---------- */
+.watch-play::after{
+  content:"";position:absolute;inset:-1px;border-radius:999px;pointer-events:none;
+  border:1px solid rgba(255,255,255,.35);
+  animation:playRing 3.4s var(--ease) infinite;
+}
+
+/* ---------- 页脚水印 ---------- */
+.foot{position:relative;overflow:hidden}
+.foot-mark{
+  position:absolute;left:50%;bottom:-7%;translate:-50% 0;z-index:0;
+  font-size:clamp(84px,16vw,208px);font-weight:700;line-height:.82;
+  letter-spacing:-.05em;white-space:nowrap;pointer-events:none;user-select:none;
+  color:transparent;-webkit-text-stroke:1px rgba(17,17,18,.075);
+}
+.foot-in{position:relative;z-index:1}
+
+/* ---------- 进度条光晕 ---------- */
+.progress span{box-shadow:0 0 12px rgba(0,100,212,.42)}
+
+/* ---------- 关键帧 ---------- */
+@keyframes skyDrift{
+  from{transform:translate3d(-1.6%,-1%,0) scale(1)}
+  to{transform:translate3d(1.6%,1.6%,0) scale(1.05)}
+}
+@keyframes crestFloat{
+  0%,100%{translate:0 0}
+  50%{translate:0 -5px}
+}
+@keyframes tickerMove{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes uiIn{
+  from{opacity:0;translate:0 18px;scale:.99}
+  to{opacity:1;translate:0 0;scale:1}
+}
+@keyframes playRing{
+  0%{transform:scale(1);opacity:.5}
+  70%{transform:scale(1.28);opacity:0}
+  100%{transform:scale(1.28);opacity:0}
+}
+
+/* ---------- 问答：原生展开过渡（Chrome 131+） ---------- */
+@supports selector(details::details-content){
+  html{interpolate-size:allow-keywords}
+  .faq details::details-content{
+    block-size:0;overflow:hidden;content-visibility:hidden;
+    transition:block-size .4s var(--ease),content-visibility .4s allow-discrete;
+  }
+  .faq details[open]::details-content{block-size:auto;content-visibility:visible}
+}
+
+/* ---------- 响应式补充 ---------- */
+@media(max-width:1279px){
+  .rail{display:none}
+}
+@media(max-width:900px){
+  .quick{display:none}
+  .crest-ring{width:116px;height:116px}
+  .stat{padding:0 clamp(12px,3vw,22px)}
+  .stat b{font-size:24px}
+  .ticker{padding:13px 0}
+  .ticker-group{font-size:12.5px}
+}
+@media(max-width:680px){
+  .stats{flex-wrap:wrap;gap:18px 0;margin-top:24px}
+  .stat{flex:1 1 33.333%;padding:0 8px}
+  .stat b{font-size:22px}
+  .stat span{font-size:10.5px;letter-spacing:.06em}
+  .foot-mark{font-size:clamp(70px,22vw,120px);bottom:-3%}
+}
+@media(max-width:400px){
+  .stat span{font-size:10px}
+}
+
+/* ---------- 降低动效：关闭新层 ---------- */
+@media(prefers-reduced-motion:reduce){
+  .hero-glow,.crest,.crest-ring,.watch-play::after,.ticker-track{animation:none!important}
+  .ticker-track{width:auto;flex-wrap:wrap;justify-content:center}
+  .ticker-group{padding-right:0;gap:16px;flex-wrap:wrap;justify-content:center}
+  .ticker-group:last-child{display:none}
+  .hero-spot{display:none}
+  .stage,.stage.is-tilting{transform:none}
+  .stage.is-tilting .stage-glare{opacity:0}
+  .js .stage .ui{opacity:1;animation:none}
+  .card::before,.dl::after{display:none}
+}
+
+/* ---------- 省流模式：去掉大块渐变 ---------- */
+@media(prefers-reduced-data:reduce){
+  .hero-glow{animation:none;opacity:.75}
+  .ticker-track{animation:none}
+  .ticker-group:nth-child(2){display:none}
+  .ticker-track{width:auto;justify-content:center}
+  .ticker{display:flex;justify-content:center}
+}

@@ -10,8 +10,18 @@ TGA 闭源应用的公开**构建产物**通道，同时承载官网静态页面
 - **视觉基线**：参照 muse.ai 的当代产品站语言 —— 近白底色（`#FCFCFC`）、超大黑体标题、内联表情符号、Meta 蓝（`#0064D4`）主按钮、灰色圆角选择框、居中单列、浅灰分节、极细分割线。
 - **进入即首页**：无开场动画、无过场遮罩，HTML 到达即绘制首屏；首屏关键样式内联，`styles.css` 以 `preload` 加载。
 - 纯静态、零外部依赖：不使用字体 CDN、不使用前端框架、不引入第三方脚本、无位图背景。
-- 动效：首屏逐词上浮、鹿形标志入场、打字机副标题、终端逐行输出、滚动揭示、浮层视差、卡片倾斜、按钮磁吸、滚动进度条；全部基于 `IntersectionObserver` + `transform/opacity`，单一 `requestAnimationFrame` 队列。
-- 性能取舍：整页不使用 `backdrop-filter`（仅顶栏滚动后启用）、无 SVG 位移滤镜、无 canvas 粒子；单页体积约 60 KB（HTML + CSS + 2 个脚本）。
+- 动效（原有）：首屏逐词上浮、鹿形标志入场、打字机副标题、终端逐行输出、滚动揭示、浮层视差、卡片倾斜、按钮磁吸、滚动进度条。
+- 动效（增量）：
+  - 首屏氛围：单层径向光晕缓慢漂移（`skyDrift`）+ 鹿形标志外的锥形旋转光环 + 指针光斑跟随；首屏底部渐隐过渡。
+  - 关键词跑马灯：首屏下沿 8 个关键词无缝循环（两组内容 `translate3d(-50%)`），悬停暂停、离屏暂停。
+  - 数据条：`[data-count]` 数字滚动到目标值（5 个平台 / 0 字节 / 100% 端侧）。
+  - 右侧章节导轨：滚动到 220px 后浮现，`IntersectionObserver` 以 `-45%/-45%` 收窄视口高亮当前章节。
+  - 吸底下载条：越过首屏下沿且不在下载区/页脚时滑入，平台随选择器同步，隐藏时同步 `aria-hidden`/`tabindex`。
+  - 舞台：指针驱动 3D 倾斜（弹簧插值）+ 跟随高光；`is-live` 后界面分块错峰入场。
+  - 卡片指针聚光、下载卡扫光与「本机」标记、播放按钮呼吸环、FAQ 原生展开过渡（`details::details-content`）、页脚 TANGRAM 描边水印。
+  - 全部动效只写 `transform / opacity / 颜色`，单一 `requestAnimationFrame` 队列；新增层不参与布局。
+- 性能取舍：整页不使用 `backdrop-filter`（仅顶栏与吸底条启用）、无 SVG 位移滤镜、无 canvas 粒子、无常驻 3D 合成层（仅交互时置 `perspective`）；首屏光晕合并为单层；离屏动效（首屏、跑马灯）自动暂停；`will-change` 收敛为 `auto`。
+- 首屏加载：关键样式内联 + `preload` 提示 CSS/JS，`dns-prefetch`/`preconnect` 预连 `api.github.com`，样式表保持同步阻塞以避免换装跳版（CLS）。
 - `prefers-reduced-motion` 下动效全部降级为静态，内容完整可读。
 - `_headers` 为 Cloudflare Pages 缓存与安全策略；HTML 短缓存并校验，CSS/JS 10 分钟缓存。
 

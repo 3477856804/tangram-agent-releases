@@ -1,10 +1,16 @@
 /* 檀阁瑞木 TANGRAM · 动效层
-   职责：滚动揭示、顶栏状态、进度条、浮层视差、卡片倾斜、磁吸、数字滚动。
-   约定：单一 rAF 队列；prefers-reduced-motion 时全部旁路；无 JS 时页面完整可读。 */
+   职责：滚动揭示、顶栏状态、进度条、浮层视差、舞台 3D、卡片倾斜、磁吸、数字滚动、
+        章节导轨、吸底下载、首屏指针光斑。
+   约定：单一 rAF 队列；读写分离避免强制重排；离屏动画暂停；prefers-reduced-motion 全部旁路。 */
 (function () {
   'use strict';
 
-  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var mqFine = window.matchMedia ? window.matchMedia('(hover:hover) and (pointer:fine)') : null;
+  var reduceMotion = !!(mqReduce && mqReduce.matches);
+  var finePointer = !!(mqFine && mqFine.matches);
+  var hasIO = 'IntersectionObserver' in window;
+
   var $ = function (id) { return document.getElementById(id); };
   var $$ = function (sel, root) {
     return Array.prototype.slice.call((root || document).querySelectorAll(sel));
@@ -19,7 +25,7 @@
       if (d) el.style.setProperty('--d', d + 'ms');
     });
 
-    if (reduceMotion || !('IntersectionObserver' in window)) {
+    if (reduceMotion || !hasIO) {
       revealEls.forEach(function (el) { el.classList.add('is-in'); });
     } else {
       var io = new IntersectionObserver(function (entries) {
@@ -38,43 +44,263 @@
     }
   }
 
+  /* ================= 布局度量（缓存，避免每帧读 scrollHeight） ================= */
+  var vh = window.innerHeight;
+  var docH = document.documentElement.scrollHeight;
+  var heroH = 0;
+  var heroEl = document.querySelector('.hero');
+  function measure() {
+    vh = window.innerHeight;
+    docH = document.documentElement.scrollHeight;
+    heroH = heroEl ? heroEl.offsetHeight : vh;
+  }
+  measure();
+
   /* ================= 顶栏 / 进度条 ================= */
   var nav = $('nav');
   var progress = $('progress') ? $('progress').firstElementChild : null;
+  var progressScale = 0;
 
-  function onScrollChrome() {
-    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
-    if (nav) nav.classList.toggle('is-scrolled', y > 8);
-    if (progress) {
-      var h = document.documentElement.scrollHeight - window.innerHeight;
-      var p = h > 0 ? clamp(y / h, 0, 1) : 0;
-      progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+  /* ================= 离屏动画暂停（省电、少占 GPU） ================= */
+  if (hasIO) {
+    var offIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        en.target.classList.toggle('is-off', !en.isIntersecting);
+      });
+    }, { threshold: 0 });
+    if (heroEl) offIO.observe(heroEl);
+    var tickerEl = document.querySelector('.ticker');
+    if (tickerEl) offIO.observe(tickerEl);
+  }
+
+  /* ================= 浮层视差（两段式：先读后写） ================= */
+  var floatItems = reduceMotion ? [] : $$('[data-float]').map(function (el) {
+    return { el: el, stage: el.closest('.stage'), k: parseFloat(el.getAttribute('data-float')) || 0, y: 0 };
+  }).filter(function (it) { return !!it.stage; });
+
+  var stageRects = [];
+  function readStageRects() {
+    stageRects.length = 0;
+    var map = {};
+    for (var i = 0; i < floatItems.length; i++) {
+      var st = floatItems[i].stage;
+      if (!st || map[i] === st) continue;
+      var dup = false;
+      for (var m = 0; m < stageRects.length; m++) if (stageRects[m].el === st) { dup = true; break; }
+      if (dup) continue;
+      var r = st.getBoundingClientRect();
+      stageRects.push({ el: st, mid: r.top + r.height / 2, visible: r.bottom > -140 && r.top < vh + 140 });
+    }
+  }
+  function writeFloat() {
+    for (var i = 0; i < floatItems.length; i++) {
+      var it = floatItems[i];
+      var rec = null;
+      for (var j = 0; j < stageRects.length; j++) {
+        if (stageRects[j].el === it.stage) { rec = stageRects[j]; break; }
+      }
+      if (!rec || !rec.visible) continue;
+      var t = clamp((rec.mid - vh / 2) / vh, -1, 1);
+      var y = +(t * it.k * 16).toFixed(2);
+      if (Math.abs(y - it.y) < 0.05) continue;
+      it.y = y;
+      it.el.style.setProperty('--py', y + 'px');
     }
   }
 
-  /* ================= 浮层视差 ================= */
-  var floatEls = $$('[data-float]');
+  /* ================= 首屏视差 ================= */
+  var heroInner = document.querySelector('.hero-inner');
+  var heroShift = 0;
+  function writeHero() {
+    if (!heroInner || reduceMotion) return;
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    var next = Math.round(clamp(y * 0.14, 0, 96) * 100) / 100;
+    if (Math.abs(next - heroShift) < 0.5) return;
+    heroShift = next;
+    heroInner.style.setProperty('--hero-shift', next + 'px');
+  }
 
-  function updateFloat() {
-    var vh = window.innerHeight;
-    floatEls.forEach(function (el) {
-      var stage = el.closest('.stage');
-      if (!stage) return;
-      var r = stage.getBoundingClientRect();
-      if (r.bottom < -120 || r.top > vh + 120) return;
-      // 以视口中线为基准，-1 → 1
-      var t = clamp((r.top + r.height / 2 - vh / 2) / vh, -1, 1);
-      var k = parseFloat(el.getAttribute('data-float')) || 0;
-      el.style.setProperty('--py', (t * k * 16).toFixed(2) + 'px');
+  /* ================= 舞台入场编排 ================= */
+  var stages = $$('.stage');
+  if (stages.length && hasIO && !reduceMotion) {
+    var sio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var st = en.target;
+        $$('.ui', st).forEach(function (ui, i) { ui.style.setProperty('--ui-i', i); });
+        st.classList.add('is-live');
+        sio.unobserve(st);
+      });
+    }, { threshold: 0.22, rootMargin: '0px 0px -4% 0px' });
+    stages.forEach(function (st) { sio.observe(st); });
+  } else if (stages.length) {
+    stages.forEach(function (st) { st.classList.add('is-live'); });
+  }
+
+  /* ================= 舞台 3D 倾斜 + 高光 ================= */
+  if (!reduceMotion && finePointer) {
+    stages.forEach(function (stage) {
+      var glare = document.createElement('span');
+      glare.className = 'stage-glare';
+      glare.setAttribute('aria-hidden', 'true');
+      stage.appendChild(glare);
+
+      var raf = 0;
+      var tx = 0, ty = 0, cx = 0, cy = 0, gx = 50, gy = 50;
+
+      function loop() {
+        cx += (tx - cx) * 0.16;
+        cy += (ty - cy) * 0.16;
+        stage.style.setProperty('--rx', (-cy * 2.4).toFixed(2) + 'deg');
+        stage.style.setProperty('--ry', (cx * 2.8).toFixed(2) + 'deg');
+        stage.style.setProperty('--gx', gx + '%');
+        stage.style.setProperty('--gy', gy + '%');
+        if (Math.abs(tx - cx) > 0.002 || Math.abs(ty - cy) > 0.002) {
+          raf = requestAnimationFrame(loop);
+        } else {
+          raf = 0;
+        }
+      }
+
+      stage.addEventListener('pointermove', function (e) {
+        var r = stage.getBoundingClientRect();
+        tx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        gx = ((e.clientX - r.left) / r.width * 100).toFixed(1);
+        gy = ((e.clientY - r.top) / r.height * 100).toFixed(1);
+        stage.classList.add('is-tilting');
+        if (!raf) raf = requestAnimationFrame(loop);
+      });
+      stage.addEventListener('pointerleave', function () {
+        tx = 0; ty = 0;
+        stage.classList.remove('is-tilting');
+        if (!raf) raf = requestAnimationFrame(loop);
+      });
     });
+  }
+
+  /* ================= 卡片指针聚光 ================= */
+  if (!reduceMotion && finePointer) {
+    $$('[data-tilt]').forEach(function (card) {
+      card.addEventListener('pointermove', function (e) {
+        var r = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - r.left).toFixed(0) + 'px');
+        card.style.setProperty('--my', (e.clientY - r.top).toFixed(0) + 'px');
+      });
+    });
+  }
+
+  /* ================= 首屏指针光斑 ================= */
+  var hero = document.querySelector('.hero');
+  if (hero && !reduceMotion && finePointer) {
+    var spotRaf = 0, sx = 0, sy = 0, px = 0, py = 0, pointing = false;
+    function spotLoop() {
+      px += (sx - px) * 0.18;
+      py += (sy - py) * 0.18;
+      hero.style.setProperty('--sx', px.toFixed(1) + 'px');
+      hero.style.setProperty('--sy', py.toFixed(1) + 'px');
+      if (Math.abs(sx - px) > 0.4 || Math.abs(sy - py) > 0.4) spotRaf = requestAnimationFrame(spotLoop);
+      else spotRaf = 0;
+    }
+    hero.addEventListener('pointermove', function (e) {
+      if (!pointing) { pointing = true; hero.classList.add('is-pointing'); }
+      var r = hero.getBoundingClientRect();
+      sx = e.clientX - r.left;
+      sy = e.clientY - r.top;
+      if (!spotRaf) spotRaf = requestAnimationFrame(spotLoop);
+    });
+    hero.addEventListener('pointerleave', function () {
+      pointing = false;
+      hero.classList.remove('is-pointing');
+    });
+  }
+
+  /* ================= 章节导轨 / 吸底下载 ================= */
+  var rail = $('rail');
+  var railLinks = rail ? $$('a[data-spy]', rail) : [];
+  var quick = $('quick');
+  var downloadEl = $('download');
+  var footEl = document.querySelector('.foot');
+  var dlNear = false, footNear = false;
+
+  function setActive(id) {
+    for (var i = 0; i < railLinks.length; i++) {
+      var on = railLinks[i].getAttribute('data-spy') === id;
+      railLinks[i].classList.toggle('is-active', on);
+      if (on) railLinks[i].setAttribute('aria-current', 'true');
+      else railLinks[i].removeAttribute('aria-current');
+    }
+  }
+
+  if (rail) {
+    var spyTargets = [];
+    railLinks.forEach(function (a) {
+      var el = document.getElementById(a.getAttribute('data-spy'));
+      if (el) spyTargets.push(el);
+    });
+    if (hasIO && spyTargets.length) {
+      var spy = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) setActive(en.target.id);
+        });
+      }, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
+      spyTargets.forEach(function (el) { spy.observe(el); });
+    }
+  }
+
+  if (hasIO) {
+    if (downloadEl) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (en) { dlNear = en.isIntersecting; });
+        requestTick();
+      }, { threshold: 0.12 }).observe(downloadEl);
+    }
+    if (footEl) {
+      new IntersectionObserver(function (es) {
+        es.forEach(function (en) { footNear = en.isIntersecting; });
+        requestTick();
+      }, { threshold: 0.05 }).observe(footEl);
+    }
   }
 
   /* ================= 单一 rAF 调度 ================= */
   var ticking = false;
   function frame() {
     ticking = false;
-    onScrollChrome();
-    if (!reduceMotion && floatEls.length) updateFloat();
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+
+    if (nav) nav.classList.toggle('is-scrolled', y > 8);
+
+    if (progress) {
+      var h = docH - vh;
+      var p = h > 0 ? clamp(y / h, 0, 1) : 0;
+      if (Math.abs(p - progressScale) > 0.001) {
+        progressScale = p;
+        progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      }
+    }
+
+    if (rail) rail.classList.toggle('is-on', y > 220);
+
+    if (quick) {
+      var showQuick = y > heroH * 0.82 && !dlNear && !footNear;
+      if (showQuick !== quick.classList.contains('is-on')) {
+        quick.classList.toggle('is-on', showQuick);
+        quick.setAttribute('aria-hidden', showQuick ? 'false' : 'true');
+        var go = $('quickGo');
+        if (go) {
+          if (showQuick) go.removeAttribute('tabindex');
+          else go.setAttribute('tabindex', '-1');
+        }
+      }
+    }
+
+    if (floatItems.length) {
+      readStageRects();
+      writeFloat();
+    }
+
+    writeHero();
   }
   function requestTick() {
     if (ticking) return;
@@ -83,10 +309,15 @@
   }
   window.addEventListener('scroll', requestTick, { passive: true });
   window.addEventListener('resize', requestTick);
+
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(function () { measure(); requestTick(); }).observe(document.documentElement);
+  }
+  window.addEventListener('load', function () { measure(); requestTick(); });
   requestTick();
 
   /* ================= 卡片倾斜 ================= */
-  if (!reduceMotion && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  if (!reduceMotion && finePointer) {
     $$('[data-tilt]').forEach(function (el) {
       var raf = 0;
       var target = { x: 0, y: 0 };
@@ -118,7 +349,7 @@
   }
 
   /* ================= 磁吸按钮 ================= */
-  if (!reduceMotion && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+  if (!reduceMotion && finePointer) {
     $$('[data-magnetic]').forEach(function (el) {
       var strength = parseFloat(el.getAttribute('data-magnetic')) || 0.2;
       el.addEventListener('pointermove', function (e) {
@@ -136,14 +367,16 @@
   /* ================= 数字滚动 ================= */
   var counters = $$('[data-count]');
   if (counters.length) {
+    counters.forEach(function (el) {
+      el.textContent = '0' + (el.getAttribute('data-suffix') || '');
+    });
     var run = function (el) {
       var to = parseFloat(el.getAttribute('data-count')) || 0;
       var suffix = el.getAttribute('data-suffix') || '';
       if (reduceMotion) { el.textContent = to + suffix; return; }
       var start = performance.now();
-      var dur = 1100;
       var tick = function (now) {
-        var p = clamp((now - start) / dur, 0, 1);
+        var p = clamp((now - start) / 1100, 0, 1);
         var eased = 1 - Math.pow(1 - p, 3);
         el.textContent = Math.round(to * eased) + suffix;
         if (p < 1) requestAnimationFrame(tick);
@@ -151,7 +384,7 @@
       requestAnimationFrame(tick);
     };
 
-    if ('IntersectionObserver' in window) {
+    if (hasIO) {
       var cio = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
@@ -178,4 +411,13 @@
     window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
     if (history.replaceState) history.replaceState(null, '', id);
   });
+
+  /* ================= 系统动效偏好变化 ================= */
+  if (mqReduce && mqReduce.addEventListener) {
+    mqReduce.addEventListener('change', function () {
+      if (mqReduce.matches) {
+        $$('.stage').forEach(function (st) { st.classList.add('is-live'); });
+      }
+    });
+  }
 })();

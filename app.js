@@ -25,6 +25,9 @@
   var pickerOs = $('pickerOs');
   var pickerHint = $('pickerHint');
   var downloadNow = $('downloadNow');
+  var quickOs = $('quickOs');
+  var quickGo = $('quickGo');
+  var dlCards = $$('.dl-grid .dl');
 
   function detectPlatform() {
     var ua = navigator.userAgent || '';
@@ -40,6 +43,17 @@
     if (pickerOs) pickerOs.textContent = p.label;
     if (pickerHint) pickerHint.textContent = p.hint;
     if (downloadNow) downloadNow.setAttribute('href', '/dl/' + key);
+    if (quickOs) quickOs.textContent = p.label;
+    if (quickGo) {
+      quickGo.setAttribute('href', '/dl/' + key);
+      quickGo.setAttribute('aria-label', '下载 ' + p.label + ' 版本');
+    }
+    dlCards.forEach(function (card) {
+      var on = card.getAttribute('href') === '/dl/' + key;
+      card.classList.toggle('is-current', on);
+      if (on) card.setAttribute('aria-current', 'true');
+      else card.removeAttribute('aria-current');
+    });
     $$('li', pickerMenu).forEach(function (li) {
       li.setAttribute('aria-selected', String(li.getAttribute('data-plat') === key));
     });
