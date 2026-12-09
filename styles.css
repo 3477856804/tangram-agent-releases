@@ -130,9 +130,21 @@ h1,h2,h3,p{margin:0}
 
 /* 顶部蓝色涂鸦标记（对应 muse 的 M 笔触） */
 .hero-mark{
-  display:block;margin-bottom:14px;
+  display:block;margin-bottom:24px;
   animation:markIn 1.1s var(--ease-out) both;
 }
+.crest{
+  display:grid;place-items:center;
+  width:88px;height:88px;border-radius:50%;
+  background:linear-gradient(180deg,#fff,#F7F7F6);
+  border:1px solid var(--line);
+  color:var(--ink);
+  box-shadow:0 1px 2px rgba(17,17,18,.04),0 22px 40px -26px rgba(17,17,18,.34),0 0 0 7px rgba(0,100,212,.035);
+  transition:transform .5s var(--ease),box-shadow .5s var(--ease);
+}
+.crest svg{width:46px;height:49px;display:block}
+.hero:hover .crest{transform:rotate(-3deg) scale(1.02);
+  box-shadow:0 2px 4px rgba(17,17,18,.05),0 26px 46px -26px rgba(17,17,18,.36),0 0 0 7px rgba(0,100,212,.05)}
 .hero-mark .ink{
   stroke-dasharray:340;
   stroke-dashoffset:340;
@@ -177,10 +189,28 @@ h1,h2,h3,p{margin:0}
 
 /* 下载组合：灰色选择框 + 蓝色主按钮（muse 的输入框 + Continue 结构） */
 .launch{
-  width:100%;max-width:432px;margin:34px auto 0;
+  width:100%;max-width:528px;margin:34px auto 0;
   display:flex;flex-direction:column;gap:10px;
   animation:wordUp .95s .42s var(--ease-out) both;
 }
+.dl-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:8px;border-radius:22px;
+  background:var(--white);
+  border:1px solid var(--line);
+  box-shadow:0 1px 2px rgba(17,17,18,.04),0 24px 48px -32px rgba(17,17,18,.30);
+  transition:box-shadow .4s var(--ease),border-color .3s var(--ease);
+}
+.dl-bar:focus-within{border-color:rgba(0,100,212,.32);
+  box-shadow:0 1px 2px rgba(17,17,18,.04),0 26px 52px -32px rgba(0,100,212,.42)}
+.dl-bar .picker{flex:1;min-width:0}
+.dl-bar .picker-btn{
+  height:52px;background:transparent;border-radius:16px;
+}
+.dl-bar .picker-btn:hover{background:var(--field)}
+.dl-bar .picker-btn[aria-expanded="true"]{background:var(--white);border-color:var(--line-strong);box-shadow:none}
+.dl-bar .picker-menu{top:calc(100% + 14px);left:-8px;right:-8px;border-radius:16px}
+.dl-bar .btn-blue{flex:none;height:52px;padding:0 30px;border-radius:16px;font-size:16px}
 
 .picker{position:relative}
 .picker-btn{
@@ -277,6 +307,12 @@ h1,h2,h3,p{margin:0}
 }
 .band--white{background:var(--bg)}
 
+.eyebrow{
+  margin:0 0 16px;display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:11.5px;font-weight:650;letter-spacing:.18em;
+  color:var(--muted-2);
+}
+.eyebrow::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--blue);opacity:.85}
 .sec-title{
   font-size:clamp(30px,4.1vw,50px);
   line-height:1.1;
@@ -705,6 +741,10 @@ h1,h2,h3,p{margin:0}
 .foot-links{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
 .foot-links a{font-size:13.5px;color:var(--muted);transition:color .18s}
 .foot-links a:hover{color:var(--ink)}
+.foot-top{color:var(--muted-2)!important;transition:color .2s}
+.foot-top:hover{color:var(--ink)!important}
+.foot-top span{display:inline-block;transition:transform .25s var(--ease)}
+.foot-top:hover span{transform:translateY(-2px)}
 .foot-latin{font-size:9.5px;letter-spacing:.2em;color:var(--muted-2);font-weight:600;translate:0 1px}
 .foot-fine{font-size:12.5px;color:var(--muted-2)}
 /* ---------- Toast ---------- */
@@ -785,6 +825,12 @@ h1,h2,h3,p{margin:0}
   .watch-play{width:58px;height:58px}
   .watch-meta{left:16px;bottom:14px}
   .brand-latin{display:none}
+  .crest{width:72px;height:72px}
+  .crest svg{width:38px;height:40px}
+  .dl-bar{flex-direction:column;align-items:stretch;border-radius:22px;padding:8px;gap:8px}
+  .dl-bar .picker-menu{left:0;right:0}
+  .dl-bar .btn-blue{width:100%}
+  .eyebrow{margin-bottom:12px;font-size:11px}
   .foot-latin{display:none}
   .ui-browser{width:80%}
   .ui-term{width:62%}
