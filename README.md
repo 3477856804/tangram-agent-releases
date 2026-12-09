@@ -24,11 +24,11 @@ TGA 闭源应用的公开**构建产物**通道，同时承载官网静态页面
   - 演示剧场：18 秒循环的界面动画（目标状态流转、对话逐条出现、输入指示、进度条），自定义播放/暂停、重播、全屏按钮；进入视口自动播放、离开自动暂停。
   - v3 精度层：`styles.css` 合并同名规则、剔除废弃的 `.watch*`（61.1 KB → 57.0 KB，gzip 14.7 → 13.4 KB），层叠结果逐元素比对一致；首屏加极细 68px 网格（径向遮罩淡出）、分节线改为两端淡出的发丝线、下载卡新增指针光斑、舞台内描边高光、数据条逐条起立（`statIn`）、问答加 `01–05` 编号、进度条光带流动（`barFlow`）、深色带中心提亮；标题启用 `palt` 中西文混排、字距按字号收敛，正文 `text-wrap: pretty`。
   - 首屏滚动淡出：`hero-inner` 随滚动位移 + 透明衰减，形成浅景深。
+  - v5：移除原「产品走查」视频区（及演示剧场整套 DOM/CSS/JS，样式表 −7.3 KB、动效层 −3.2 KB），原位换成三条方向与速度各异的动态字带（`kMove`，34–62s，悬停暂停，实心／描边交替，两侧遮罩淡出）；功能浮层改为 `uiBob` 呼吸（7.4s，`@property --bob`，与入场 `translate/scale` 互不干扰）。
   - v4 动效层：首屏标题逐字翻起（`charIn`，19 字错峰 24ms）；分节氛围光斑（`auroraA/B`，34–44 秒一轮回，左右交替、蓝／暖两色）；首屏标志外一颗沿轨道慢转的光点（`orbit`）；舞台随滚动错位（`--sy`，±18px）；问答逐条起立（`qIn`）；按钮悬停掠光、品牌与渠道图标回弹；深色带光斑跟随指针（`--ax/--ay`）；分节发丝线用 `animation-timeline: view()` 从左画出（不支持则该动画静默跳过）。
   - 全部动效只写 `transform / opacity / 颜色 / 背景位移`，单一 `requestAnimationFrame` 队列；新增层不参与布局。
 - 性能取舍：整页不使用 `backdrop-filter`（仅顶栏与吸底条启用）、无 SVG 位移滤镜、无 canvas 粒子、无常驻 3D 合成层（仅交互时置 `perspective`）；首屏光晕合并为单层；离屏动效（首屏、跑马灯）自动暂停；`will-change` 收敛为 `auto`。
 - 首屏加载：关键样式内联 + `preload` 提示 CSS/JS，`dns-prefetch`/`preconnect` 预连 `api.github.com`，样式表保持同步阻塞以避免换装跳版（CLS）。
-- 视频区：默认播放纯 CSS/HTML 的界面演示（无声、零视频流量）；如需换成 muse.ai 播放器，把分享链接填进 `#theater` 的 `data-muse`（形如 `https://muse.ai/embed/<id>`），点击播放时会懒加载 iframe 替换演示层，未填则完全不发第三方请求。
 - 社区二维码：`assets/qq.svg`（历史版本资源，矢量描摹，约 52 KB，`loading="lazy"`），来源提交 `03ec6790`。
 - `prefers-reduced-motion` 下动效全部降级为静态，内容完整可读。
 - `_headers` 为 Cloudflare Pages 缓存与安全策略；HTML 短缓存并校验，CSS/JS 10 分钟缓存。
