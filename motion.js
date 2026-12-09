@@ -1,230 +1,181 @@
-/* 檀阁瑞木 TANGRAM · 动效引擎
-   只做低成本高回报的事：滚动揭示、数字滚动、轻微视差、卡片聚光、
-   指针倾斜、按钮磁吸、滚动进度。全部只写 transform / opacity。
-   约定：零依赖；prefers-reduced-motion 下除揭示外全部停用。 */
+/* 檀阁瑞木 TANGRAM · 动效层
+   职责：滚动揭示、顶栏状态、进度条、浮层视差、卡片倾斜、磁吸、数字滚动。
+   约定：单一 rAF 队列；prefers-reduced-motion 时全部旁路；无 JS 时页面完整可读。 */
 (function () {
   'use strict';
 
-  var doc = document.documentElement;
-  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var fine = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+  var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var $ = function (id) { return document.getElementById(id); };
+  var $$ = function (sel, root) {
+    return Array.prototype.slice.call((root || document).querySelectorAll(sel));
+  };
+  var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 
-  /* ---------- 1. 首屏入场 ---------- */
-  var hero = document.querySelector('.hero');
-  if (hero) {
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () { hero.classList.add('is-in'); });
+  /* ================= 滚动揭示 ================= */
+  var revealEls = $$('[data-reveal]');
+  if (revealEls.length) {
+    revealEls.forEach(function (el) {
+      var d = el.getAttribute('data-delay');
+      if (d) el.style.setProperty('--d', d + 'ms');
+    });
+
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      revealEls.forEach(function (el) { el.classList.add('is-in'); });
+    } else {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (!en.isIntersecting) return;
+          en.target.classList.add('is-in');
+          io.unobserve(en.target);
+        });
+      }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+      revealEls.forEach(function (el) { io.observe(el); });
+
+      // 兜底：极端情况下 2.6s 后强制显示，避免出现空白段
+      setTimeout(function () {
+        revealEls.forEach(function (el) { el.classList.add('is-in'); });
+      }, 2600);
+    }
+  }
+
+  /* ================= 顶栏 / 进度条 ================= */
+  var nav = $('nav');
+  var progress = $('progress') ? $('progress').firstElementChild : null;
+
+  function onScrollChrome() {
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    if (nav) nav.classList.toggle('is-scrolled', y > 8);
+    if (progress) {
+      var h = document.documentElement.scrollHeight - window.innerHeight;
+      var p = h > 0 ? clamp(y / h, 0, 1) : 0;
+      progress.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+    }
+  }
+
+  /* ================= 浮层视差 ================= */
+  var floatEls = $$('[data-float]');
+
+  function updateFloat() {
+    var vh = window.innerHeight;
+    floatEls.forEach(function (el) {
+      var stage = el.closest('.stage');
+      if (!stage) return;
+      var r = stage.getBoundingClientRect();
+      if (r.bottom < -120 || r.top > vh + 120) return;
+      // 以视口中线为基准，-1 → 1
+      var t = clamp((r.top + r.height / 2 - vh / 2) / vh, -1, 1);
+      var k = parseFloat(el.getAttribute('data-float')) || 0;
+      el.style.setProperty('--py', (t * k * 16).toFixed(2) + 'px');
     });
   }
 
-  /* ---------- 2. 滚动揭示 ---------- */
-  var revealEls = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
-  function showAll() {
-    revealEls.forEach(function (el) { el.classList.add('is-in'); });
+  /* ================= 单一 rAF 调度 ================= */
+  var ticking = false;
+  function frame() {
+    ticking = false;
+    onScrollChrome();
+    if (!reduceMotion && floatEls.length) updateFloat();
   }
-  if (!('IntersectionObserver' in window)) {
-    showAll();
-  } else {
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (!en.isIntersecting) return;
-        var el = en.target;
-        var delay = parseInt(el.getAttribute('data-delay') || '0', 10);
-        if (delay) el.style.setProperty('--d', (delay / 1000) + 's');
-        el.classList.add('is-in');
-        io.unobserve(el);
-      });
-    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' });
-    revealEls.forEach(function (el) { io.observe(el); });
-    // 兜底：极端情况下（如打印、爬虫）2.5s 后强制显示
-    setTimeout(function () {
-      revealEls.forEach(function (el) {
-        if (!el.classList.contains('is-in') && el.getBoundingClientRect().top < window.innerHeight) {
-          el.classList.add('is-in');
+  function requestTick() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(frame);
+  }
+  window.addEventListener('scroll', requestTick, { passive: true });
+  window.addEventListener('resize', requestTick);
+  requestTick();
+
+  /* ================= 卡片倾斜 ================= */
+  if (!reduceMotion && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    $$('[data-tilt]').forEach(function (el) {
+      var raf = 0;
+      var target = { x: 0, y: 0 };
+      var cur = { x: 0, y: 0 };
+
+      function loop() {
+        cur.x += (target.x - cur.x) * 0.14;
+        cur.y += (target.y - cur.y) * 0.14;
+        el.style.transform =
+          'perspective(900px) rotateX(' + (-cur.y * 3.2).toFixed(2) + 'deg) rotateY(' + (cur.x * 3.6).toFixed(2) + 'deg) translateY(-2px)';
+        if (Math.abs(target.x - cur.x) > 0.001 || Math.abs(target.y - cur.y) > 0.001) {
+          raf = requestAnimationFrame(loop);
+        } else {
+          raf = 0;
         }
+      }
+
+      el.addEventListener('pointermove', function (e) {
+        var r = el.getBoundingClientRect();
+        target.x = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        target.y = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        if (!raf) raf = requestAnimationFrame(loop);
       });
-    }, 2500);
+      el.addEventListener('pointerleave', function () {
+        target.x = 0; target.y = 0;
+        if (!raf) raf = requestAnimationFrame(loop);
+      });
+    });
   }
 
-  /* ---------- 3. 数字滚动 ---------- */
-  var counters = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
-  function animateCount(el) {
-    var target = parseFloat(el.getAttribute('data-count')) || 0;
-    if (reduce || !target) { el.textContent = String(target); return; }
-    var start = performance.now();
-    var dur = 1150;
-    function tick(now) {
-      var t = Math.min(1, (now - start) / dur);
-      var eased = 1 - Math.pow(1 - t, 3);
-      el.textContent = String(Math.round(target * eased));
-      if (t < 1) requestAnimationFrame(tick);
-      else el.textContent = String(target);
-    }
-    requestAnimationFrame(tick);
+  /* ================= 磁吸按钮 ================= */
+  if (!reduceMotion && window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
+    $$('[data-magnetic]').forEach(function (el) {
+      var strength = parseFloat(el.getAttribute('data-magnetic')) || 0.2;
+      el.addEventListener('pointermove', function (e) {
+        var r = el.getBoundingClientRect();
+        var dx = (e.clientX - (r.left + r.width / 2)) * strength;
+        var dy = (e.clientY - (r.top + r.height / 2)) * strength;
+        el.style.transform = 'translate(' + clamp(dx, -12, 12).toFixed(1) + 'px,' + clamp(dy, -8, 8).toFixed(1) + 'px)';
+      });
+      el.addEventListener('pointerleave', function () {
+        el.style.transform = '';
+      });
+    });
   }
+
+  /* ================= 数字滚动 ================= */
+  var counters = $$('[data-count]');
   if (counters.length) {
-    if (!('IntersectionObserver' in window)) {
-      counters.forEach(animateCount);
-    } else {
+    var run = function (el) {
+      var to = parseFloat(el.getAttribute('data-count')) || 0;
+      var suffix = el.getAttribute('data-suffix') || '';
+      if (reduceMotion) { el.textContent = to + suffix; return; }
+      var start = performance.now();
+      var dur = 1100;
+      var tick = function (now) {
+        var p = clamp((now - start) / dur, 0, 1);
+        var eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = Math.round(to * eased) + suffix;
+        if (p < 1) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+
+    if ('IntersectionObserver' in window) {
       var cio = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
           if (!en.isIntersecting) return;
-          animateCount(en.target);
+          run(en.target);
           cio.unobserve(en.target);
         });
       }, { threshold: 0.6 });
-      counters.forEach(function (c) { cio.observe(c); });
+      counters.forEach(function (el) { cio.observe(el); });
+    } else {
+      counters.forEach(run);
     }
   }
 
-  /* ---------- 4. 卡片聚光（只写 CSS 变量） ---------- */
-  if (fine && !reduce) {
-    document.querySelectorAll('[data-spot]').forEach(function (el) {
-      el.addEventListener('pointermove', function (e) {
-        var r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', (((e.clientX - r.left) / r.width) * 100).toFixed(1) + '%');
-        el.style.setProperty('--my', (((e.clientY - r.top) / r.height) * 100).toFixed(1) + '%');
-      }, { passive: true });
-    });
-  }
-
-  /* ---------- 5. 指针倾斜 ---------- */
-  if (fine && !reduce) {
-    document.querySelectorAll('[data-tilt]').forEach(function (el) {
-      var rect = null;
-      var raf = 0;
-      var tx = 0, ty = 0;
-      el.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1)';
-
-      function apply() {
-        el.style.transform = 'perspective(1400px) rotateX(' + ty.toFixed(2) + 'deg) rotateY(' + tx.toFixed(2) + 'deg)';
-        raf = 0;
-      }
-      el.addEventListener('pointerenter', function () { rect = el.getBoundingClientRect(); });
-      el.addEventListener('pointermove', function (e) {
-        if (!rect) rect = el.getBoundingClientRect();
-        var cx = (e.clientX - rect.left) / rect.width - 0.5;
-        var cy = (e.clientY - rect.top) / rect.height - 0.5;
-        tx = cx * 3.2;
-        ty = -cy * 2.4;
-        if (!raf) raf = requestAnimationFrame(apply);
-      }, { passive: true });
-      el.addEventListener('pointerleave', function () {
-        tx = 0; ty = 0; rect = null;
-        if (!raf) raf = requestAnimationFrame(apply);
-      });
-    });
-  }
-
-  /* ---------- 6. 按钮磁吸 ---------- */
-  if (fine && !reduce) {
-    document.querySelectorAll('[data-magnetic]').forEach(function (btn) {
-      var strength = parseFloat(btn.getAttribute('data-magnetic')) || 0.2;
-      var raf = 0, dx = 0, dy = 0;
-      function apply() {
-        btn.style.transform = 'translate3d(' + dx.toFixed(2) + 'px,' + (dy - 2).toFixed(2) + 'px,0)';
-        raf = 0;
-      }
-      btn.addEventListener('pointermove', function (e) {
-        var r = btn.getBoundingClientRect();
-        dx = (e.clientX - (r.left + r.width / 2)) * strength;
-        dy = (e.clientY - (r.top + r.height / 2)) * strength;
-        if (!raf) raf = requestAnimationFrame(apply);
-      }, { passive: true });
-      btn.addEventListener('pointerleave', function () {
-        dx = 0; dy = 0;
-        if (!raf) raf = requestAnimationFrame(apply);
-      });
-    });
-  }
-
-  /* ---------- 7. 轻微视差 ---------- */
-  var parallaxEls = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
-  var pRaf = 0;
-  function runParallax() {
-    pRaf = 0;
-    if (reduce || !parallaxEls.length) return;
-    var vh = window.innerHeight;
-    parallaxEls.forEach(function (el) {
-      var r = el.getBoundingClientRect();
-      if (r.bottom < -120 || r.top > vh + 120) return;
-      var center = (r.top + r.height / 2 - vh / 2) / vh; // -0.5 ~ 0.5
-      var amount = parseFloat(el.getAttribute('data-parallax')) || 0.05;
-      el.style.setProperty('--py', (center * amount * -160).toFixed(1) + 'px');
-    });
-  }
-  function queueParallax() { if (!pRaf) pRaf = requestAnimationFrame(runParallax); }
-  if (parallaxEls.length && !reduce) {
-    window.addEventListener('scroll', queueParallax, { passive: true });
-    window.addEventListener('resize', queueParallax, { passive: true });
-    queueParallax();
-  }
-
-  /* ---------- 8. 滚动状态：吸顶导航 / 进度条 / 回到顶部 ---------- */
-  var nav = document.getElementById('nav');
-  var progressBar = document.querySelector('#progress span');
-  var toTop = document.getElementById('toTop');
-  var sRaf = 0;
-
-  function onScrollFrame() {
-    sRaf = 0;
-    var y = window.pageYOffset || doc.scrollTop;
-    var h = doc.scrollHeight - window.innerHeight;
-    if (nav) nav.classList.toggle('is-scrolled', y > 8);
-    if (progressBar) progressBar.style.transform = 'scaleX(' + (h > 0 ? Math.min(1, y / h) : 0).toFixed(4) + ')';
-    if (toTop) toTop.classList.toggle('is-on', y > window.innerHeight * 0.7);
-    if (parallaxEls.length) queueParallax();
-  }
-  window.addEventListener('scroll', function () {
-    if (!sRaf) sRaf = requestAnimationFrame(onScrollFrame);
-  }, { passive: true });
-  onScrollFrame();
-
-  if (toTop) {
-    toTop.addEventListener('click', function () {
-      window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-    });
-  }
-
-  /* ---------- 9. 光标光晕（仅精确指针） ---------- */
-  var glow = document.getElementById('cursorGlow');
-  if (glow && fine && !reduce) {
-    var gx = window.innerWidth / 2, gy = window.innerHeight / 2;
-    var cx = gx, cy = gy;
-    var gRaf = 0, active = false;
-
-    document.addEventListener('pointermove', function (e) {
-      gx = e.clientX; gy = e.clientY;
-      if (!active) { active = true; glow.classList.add('on'); }
-      if (!gRaf) gRaf = requestAnimationFrame(loop);
-    }, { passive: true });
-
-    function loop() {
-      gRaf = 0;
-      cx += (gx - cx) * 0.12;
-      cy += (gy - cy) * 0.12;
-      glow.style.transform = 'translate3d(' + cx.toFixed(1) + 'px,' + cy.toFixed(1) + 'px,0)';
-      if (Math.abs(gx - cx) > 0.5 || Math.abs(gy - cy) > 0.5) {
-        gRaf = requestAnimationFrame(loop);
-      }
-    }
-
-    document.addEventListener('pointerleave', function () { glow.classList.remove('on'); active = false; });
-    window.addEventListener('blur', function () { glow.classList.remove('on'); active = false; });
-  }
-
-  /* ---------- 10. 锚点滚动留出导航高度 ---------- */
-  document.querySelectorAll('a[href^="#"]').forEach(function (a) {
-    a.addEventListener('click', function (e) {
-      var id = a.getAttribute('href');
-      if (!id || id === '#') return;
-      var target = document.querySelector(id);
-      if (!target) return;
-      e.preventDefault();
-      var top = target.getBoundingClientRect().top + window.pageYOffset - 76;
-      window.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
-      history.replaceState(null, '', id);
-    });
+  /* ================= 锚点平滑滚动（补偿固定顶栏） ================= */
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if (!a) return;
+    var id = a.getAttribute('href');
+    if (!id || id === '#') return;
+    var target = document.querySelector(id);
+    if (!target) return;
+    e.preventDefault();
+    var top = target.getBoundingClientRect().top + window.pageYOffset - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--nav-h'), 10) || 68) - 8;
+    window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
+    if (history.replaceState) history.replaceState(null, '', id);
   });
-
 })();
