@@ -158,3 +158,108 @@ section[id]{scroll-margin-top:calc(var(--nav-h) + 12px)}
   .stats.is-in .stat{animation:none}
   .dl::before{display:none}
 }
+/* ==========================================================================
+   v4 · 动效层（增量）
+   原则不变：只写 transform / opacity / 颜色；新增层不参与布局；
+   全部动效在 prefers-reduced-motion 下静默为静态。
+   ========================================================================== */
+
+/* —— 1 首屏标题：逐字入场 —— */
+.hero-title.is-splitting .w{animation:none;visibility:hidden}
+.hero-title.is-chars .w{visibility:visible;animation:none}
+.hero-title .c{
+  display:inline-block;opacity:0;transform-origin:50% 100%;
+  transform:perspective(760px) translate3d(0,.36em,0) rotateX(-34deg);
+  animation:charIn .95s var(--ease-out) both;
+  animation-delay:calc(var(--ci,0) * 24ms + 40ms);
+}
+@keyframes charIn{60%{opacity:1}to{opacity:1;transform:none}}
+
+/* —— 2 分节氛围：两块极淡的光斑，几十秒一轮回 —— */
+.band{isolation:isolate}
+.band>.wrap{position:relative;z-index:1}
+.band::after{
+  content:"";position:absolute;z-index:0;left:-12%;top:-8%;width:min(720px,88%);aspect-ratio:1.6;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(0,100,212,.13),rgba(0,100,212,0) 72%);
+  animation:auroraA 34s ease-in-out infinite alternate;
+}
+.band:nth-of-type(even)::after{
+  left:auto;right:-14%;top:auto;bottom:-12%;
+  background:radial-gradient(closest-side,rgba(255,166,66,.10),rgba(255,166,66,0) 72%);
+  animation-name:auroraB;animation-duration:44s;
+}
+@keyframes auroraA{from{transform:translate3d(-4%,-3%,0) scale(.92)}to{transform:translate3d(7%,6%,0) scale(1.14)}}
+@keyframes auroraB{from{transform:translate3d(5%,4%,0) scale(1.08)}to{transform:translate3d(-6%,-5%,0) scale(.9)}}
+
+/* —— 3 首屏标志：一颗沿轨道慢转的光点 —— */
+.hero-mark::after{
+  content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;
+  border-radius:50%;background:var(--blue);box-shadow:0 0 10px 2px rgba(0,100,212,.45);
+  animation:orbit 15s linear infinite;
+}
+@keyframes orbit{from{transform:rotate(0) translateX(57px) rotate(0)}to{transform:rotate(360deg) translateX(57px) rotate(-360deg)}}
+
+/* —— 4 舞台：随滚动轻微错位（--sy 由脚本写入） —— */
+.stage{transform:translate3d(0,var(--sy,0px),0)}
+.stage.is-tilting{transform:perspective(1300px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translate3d(0,var(--sy,0px),0)}
+
+/* —— 5 揭示：落点更轻，问答逐条起立 —— */
+.js [data-reveal]{
+  transform:translate3d(0,26px,0) scale(.986);
+  transition:opacity .9s var(--ease-out),transform 1s var(--ease-out);
+  transition-delay:var(--d,0ms);
+}
+.faq.is-in details{animation:qIn .62s var(--ease-out) both}
+.faq.is-in details:nth-child(2){animation-delay:.055s}
+.faq.is-in details:nth-child(3){animation-delay:.11s}
+.faq.is-in details:nth-child(4){animation-delay:.165s}
+.faq.is-in details:nth-child(5){animation-delay:.22s}
+@keyframes qIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+
+/* —— 6 手感：按钮掠光、图标回弹、下载卡细节 —— */
+.btn-blue::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 34%,rgba(255,255,255,.34) 48%,transparent 62%);
+  transform:translateX(-130%);transition:transform .8s var(--ease);
+}
+.btn-blue:hover::after{transform:translateX(130%)}
+.brand-mark,.cway-ic,.dl-os{transition:transform .5s var(--spring),color .3s var(--ease)}
+.brand:hover .brand-mark{transform:rotate(-9deg) scale(1.07)}
+.cway:hover .cway-ic{transform:rotate(-7deg) scale(1.06)}
+.dl:hover .dl-os{transform:translateX(2px)}
+
+/* —— 7 深色带：光跟手走 —— */
+.band--ink::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;border-radius:0;
+  width:auto;aspect-ratio:auto;left:0;top:0;right:0;bottom:0;
+  background:radial-gradient(420px circle at var(--ax,50%) var(--ay,40%),rgba(111,180,255,.16),transparent 66%);
+  opacity:0;transition:opacity .45s var(--ease);
+}
+.band--ink.is-pointing::after{opacity:1}
+
+/* —— 8 分节线：进入视口时从左到右画出（支持滚动时间线时才有） —— */
+@supports (animation-timeline:view()){
+  .band:not(.band--ink)::before{
+    transform-origin:50% 0;
+    animation:lineGrow linear both;
+    animation-timeline:view();
+    animation-range:entry 0% entry 55%;
+  }
+}
+@keyframes lineGrow{from{transform:scaleX(.08);opacity:0}to{transform:scaleX(1);opacity:1}}
+
+/* —— 9 降级 —— */
+@media (max-width:760px){
+  .band::after{display:none}
+  .hero-mark::after{display:none}
+  .stage{transform:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .hero-title .c{opacity:1;transform:none;animation:none}
+  .band::after,.hero-mark::after,.btn-blue::after{display:none}
+  .faq.is-in details{animation:none}
+  .stage,.stage.is-tilting{transform:none}
+  .band:not(.band--ink)::before{animation:none}
+  .band--ink::after{display:none}
+}

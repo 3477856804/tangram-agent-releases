@@ -37,6 +37,35 @@
     h.setAttribute('aria-label', text);
   });
 
+  /* ================= 首屏标题逐字 ================= */
+  var heroTitle = document.querySelector('.hero-title');
+  if (heroTitle) {
+    heroTitle.classList.add('is-splitting');
+    try {
+      if (!reduceMotion) {
+        var ci = 0;
+        $$('.w', heroTitle).forEach(function (w) {
+          if (w.querySelector('.emoji')) { ci++; return; }
+          var t = w.textContent || '';
+          var buf = document.createDocumentFragment();
+          for (var k = 0; k < t.length; k++) {
+            var c = t.charAt(k);
+            if (c.trim() === '') { buf.appendChild(document.createTextNode(' ')); continue; }
+            var sp = document.createElement('span');
+            sp.className = 'c';
+            sp.textContent = c;
+            sp.style.setProperty('--ci', ci++);
+            buf.appendChild(sp);
+          }
+          w.textContent = '';
+          w.appendChild(buf);
+        });
+      }
+    } catch (err) { /* 拆字失败则保留整词，不影响可读性 */ }
+    heroTitle.classList.remove('is-splitting');
+    heroTitle.classList.add('is-chars');
+  }
+
   /* ================= 滚动揭示 ================= */
   var revealEls = $$('[data-reveal]');
   if (revealEls.length) {
@@ -118,6 +147,14 @@
     }
   }
   function writeFloat() {
+    for (var s = 0; s < stageRects.length; s++) {
+      var sr = stageRects[s];
+      if (!sr.visible) continue;
+      var sy = Math.round(clamp((sr.mid - vh / 2) / vh, -1, 1) * -18 * 10) / 10;
+      if (Math.abs(sy - (sr.sy || 0)) < 0.3) continue;
+      sr.sy = sy;
+      sr.el.style.setProperty('--sy', sy + 'px');
+    }
     for (var i = 0; i < floatItems.length; i++) {
       var it = floatItems[i];
       var rec = null;
@@ -244,6 +281,20 @@
     hero.addEventListener('pointerleave', function () {
       pointing = false;
       hero.classList.remove('is-pointing');
+    });
+  }
+
+  /* ================= 深色带：光跟手走 ================= */
+  var inkBand = document.querySelector('.band--ink');
+  if (inkBand && !reduceMotion && finePointer) {
+    inkBand.addEventListener('pointermove', function (e) {
+      var r = inkBand.getBoundingClientRect();
+      inkBand.style.setProperty('--ax', (e.clientX - r.left).toFixed(0) + 'px');
+      inkBand.style.setProperty('--ay', (e.clientY - r.top).toFixed(0) + 'px');
+      inkBand.classList.add('is-pointing');
+    });
+    inkBand.addEventListener('pointerleave', function () {
+      inkBand.classList.remove('is-pointing');
     });
   }
 
