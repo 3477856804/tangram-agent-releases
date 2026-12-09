@@ -228,8 +228,9 @@
 /* —— 5 现场感：脚注前的活点 —— */
 .kinetic-note::before{
   content:"";display:inline-block;width:6px;height:6px;margin-right:8px;vertical-align:1px;
-  border-radius:50%;background:var(--blue);animation:livePulse 2.4s var(--ease) infinite;
+  border-radius:50%;background:var(--blue);animation:dotLive 2.4s var(--ease) infinite;
 }
+@keyframes dotLive{0%,100%{opacity:.4;transform:scale(.86)}50%{opacity:1;transform:scale(1.12)}}
 
 /* —— 6 卡片图标：悬停轻挑 —— */
 .card svg{transition:transform .55s var(--spring,var(--ease))}
