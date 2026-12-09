@@ -1,0 +1,31 @@
+# Cloudflare Pages 响应头
+# 站点为静态页面 + Pages Functions，无指纹文件名，缓存策略按「短缓存 + 校验」保守处理
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), microphone=(), camera=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/*.css
+  Cache-Control: public, max-age=600, must-revalidate
+
+/*.js
+  Cache-Control: public, max-age=600, must-revalidate
+
+/assets/*
+  Cache-Control: public, max-age=604800
+  Access-Control-Allow-Origin: *
+
+/api/*
+  Cache-Control: public, max-age=60
+
+/dl/*
+  Cache-Control: no-store
