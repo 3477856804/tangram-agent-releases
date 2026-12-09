@@ -19,9 +19,14 @@ TGA 闭源应用的公开**构建产物**通道，同时承载官网静态页面
   - 吸底下载条：越过首屏下沿且不在下载区/页脚时滑入，平台随选择器同步，隐藏时同步 `aria-hidden`/`tabindex`。
   - 舞台：指针驱动 3D 倾斜（弹簧插值）+ 跟随高光；`is-live` 后界面分块错峰入场。
   - 卡片指针聚光、下载卡扫光与「本机」标记、播放按钮呼吸环、FAQ 原生展开过渡（`details::details-content`）、页脚 TANGRAM 描边水印。
+  - 章节标题逐字上浮（`data-split`，纯 JS 拆字 + `--ci` 序号错峰）、首屏七巧板三角缓慢漂浮、进度条光点、按钮点击涟漪、卡片描边光（`mask-composite` 只留 1px 边框）、页脚 TANGRAM 水印随滚动位移。
+  - 社区带：深色分节 + 二维码卡（扫描线、四角括号随悬停外扩、`data-tilt` 倾斜）+ 三个渠道卡（悬停位移与掠过高光）。
+  - 演示剧场：18 秒循环的界面动画（目标状态流转、对话逐条出现、输入指示、进度条），自定义播放/暂停、重播、全屏按钮；进入视口自动播放、离开自动暂停。
   - 全部动效只写 `transform / opacity / 颜色`，单一 `requestAnimationFrame` 队列；新增层不参与布局。
 - 性能取舍：整页不使用 `backdrop-filter`（仅顶栏与吸底条启用）、无 SVG 位移滤镜、无 canvas 粒子、无常驻 3D 合成层（仅交互时置 `perspective`）；首屏光晕合并为单层；离屏动效（首屏、跑马灯）自动暂停；`will-change` 收敛为 `auto`。
 - 首屏加载：关键样式内联 + `preload` 提示 CSS/JS，`dns-prefetch`/`preconnect` 预连 `api.github.com`，样式表保持同步阻塞以避免换装跳版（CLS）。
+- 视频区：默认播放纯 CSS/HTML 的界面演示（无声、零视频流量）；如需换成 muse.ai 播放器，把分享链接填进 `#theater` 的 `data-muse`（形如 `https://muse.ai/embed/<id>`），点击播放时会懒加载 iframe 替换演示层，未填则完全不发第三方请求。
+- 社区二维码：`assets/qq.svg`（历史版本资源，矢量描摹，约 52 KB，`loading="lazy"`），来源提交 `03ec6790`。
 - `prefers-reduced-motion` 下动效全部降级为静态，内容完整可读。
 - `_headers` 为 Cloudflare Pages 缓存与安全策略；HTML 短缓存并校验，CSS/JS 10 分钟缓存。
 

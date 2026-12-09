@@ -17,6 +17,26 @@
   };
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 
+  /* ================= 章节标题逐字 ================= */
+  $$('.sec-title[data-split]').forEach(function (h) {
+    var text = (h.textContent || '').trim();
+    if (!text) return;
+    var frag = document.createDocumentFragment();
+    var n = 0;
+    for (var i = 0; i < text.length; i++) {
+      var ch = text.charAt(i);
+      if (ch.trim() === '') { frag.appendChild(document.createTextNode(' ')); continue; }
+      var sp = document.createElement('span');
+      sp.className = 'ch';
+      sp.textContent = ch;
+      sp.style.setProperty('--ci', n++);
+      frag.appendChild(sp);
+    }
+    h.textContent = '';
+    h.appendChild(frag);
+    h.setAttribute('aria-label', text);
+  });
+
   /* ================= 滚动揭示 ================= */
   var revealEls = $$('[data-reveal]');
   if (revealEls.length) {
@@ -49,10 +69,14 @@
   var docH = document.documentElement.scrollHeight;
   var heroH = 0;
   var heroEl = document.querySelector('.hero');
+  var footMark = document.querySelector('.foot-mark');
+  var footTop = 0;
   function measure() {
     vh = window.innerHeight;
     docH = document.documentElement.scrollHeight;
     heroH = heroEl ? heroEl.offsetHeight : vh;
+    var foot = document.querySelector('.foot');
+    footTop = foot ? foot.offsetTop : docH;
   }
   measure();
 
@@ -60,6 +84,7 @@
   var nav = $('nav');
   var progress = $('progress') ? $('progress').firstElementChild : null;
   var progressScale = 0;
+  var footShift = 0;
 
   /* ================= 离屏动画暂停（省电、少占 GPU） ================= */
   if (hasIO) {
@@ -280,6 +305,10 @@
       }
     }
 
+    if (progress && progress.parentNode) {
+      progress.parentNode.classList.toggle('is-on', progressScale > 0.004);
+    }
+
     if (rail) rail.classList.toggle('is-on', y > 220);
 
     if (quick) {
@@ -301,6 +330,15 @@
     }
 
     writeHero();
+
+    if (footMark) {
+      var d = y + vh - footTop;
+      var fy = d > 0 ? Math.min(d * 0.05, 56) : 0;
+      if (Math.abs(fy - footShift) > 0.4) {
+        footShift = fy;
+        footMark.style.transform = 'translate3d(0,' + fy.toFixed(1) + 'px,0)';
+      }
+    }
   }
   function requestTick() {
     if (ticking) return;
@@ -411,6 +449,118 @@
     window.scrollTo({ top: top, behavior: reduceMotion ? 'auto' : 'smooth' });
     if (history.replaceState) history.replaceState(null, '', id);
   });
+
+  /* ================= 点击涟漪 ================= */
+  $$('.btn-blue,.pill-btn').forEach(function (el) {
+    el.addEventListener('pointerdown', function (e) {
+      if (reduceMotion) return;
+      var r = el.getBoundingClientRect();
+      var size = Math.max(r.width, r.height) * 2.1;
+      var sp = document.createElement('span');
+      sp.className = 'ripple';
+      sp.style.width = sp.style.height = size + 'px';
+      sp.style.left = (e.clientX - r.left - size / 2).toFixed(0) + 'px';
+      sp.style.top = (e.clientY - r.top - size / 2).toFixed(0) + 'px';
+      el.appendChild(sp);
+      setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700);
+    });
+  });
+
+  /* ================= 演示剧场 ================= */
+  var theater = $('theater');
+  if (theater) {
+    var tStage = $('theaterStage');
+    var tFrame = $('theaterFrame');
+    var tToggle = $('theaterToggle');
+    var tRestart = $('theaterRestart');
+    var tFs = $('theaterFs');
+    var museUrl = (theater.getAttribute('data-muse') || '').trim();
+    var userPaused = false;
+    var museLoaded = false;
+
+    function setPlaying(on) {
+      theater.classList.toggle('is-paused', !on);
+      theater.classList.toggle('is-playing', on);
+      if (tToggle) {
+        tToggle.setAttribute('aria-label', on ? '暂停演示' : '播放演示');
+        tToggle.setAttribute('aria-pressed', String(!on));
+      }
+    }
+
+    function loadMuse() {
+      if (!museUrl || museLoaded || !tStage) return false;
+      var wrap = document.createElement('div');
+      wrap.className = 'theater-muse';
+      var ifr = document.createElement('iframe');
+      ifr.src = museUrl;
+      ifr.title = '产品走查视频';
+      ifr.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+      ifr.setAttribute('allowfullscreen', '');
+      wrap.appendChild(ifr);
+      tStage.textContent = '';
+      tStage.appendChild(wrap);
+      theater.classList.add('has-muse');
+      museLoaded = true;
+      return true;
+    }
+
+    function play() {
+      userPaused = false;
+      if (loadMuse()) return;
+      setPlaying(true);
+    }
+
+    function toggle() {
+      if (theater.classList.contains('is-paused')) play();
+      else { userPaused = true; setPlaying(false); }
+    }
+
+    if (tToggle) tToggle.addEventListener('click', toggle);
+    if (tStage) tStage.addEventListener('click', toggle);
+    var tBig = $('theaterBig');
+    if (tBig) tBig.addEventListener('click', function (e) { e.stopPropagation(); play(); });
+
+    if (tRestart) {
+      tRestart.addEventListener('click', function () {
+        if (museLoaded && tStage) {
+          var f = tStage.querySelector('iframe');
+          if (f) f.src = museUrl;
+          setPlaying(true);
+          return;
+        }
+        try {
+          if (tStage) tStage.getAnimations({ subtree: true }).forEach(function (a) { a.currentTime = 0; });
+          var fill = $('theaterFill');
+          if (fill && fill.getAnimations) fill.getAnimations().forEach(function (a) { a.currentTime = 0; });
+        } catch (err) { /* 旧浏览器不支持 getAnimations，忽略 */ }
+        play();
+      });
+    }
+
+    if (tFs) {
+      tFs.addEventListener('click', function () {
+        var el = tFrame || theater;
+        if (document.fullscreenElement) { document.exitFullscreen(); return; }
+        if (el.requestFullscreen) el.requestFullscreen().catch(function () {});
+        else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      });
+    }
+
+    // 进入视口自动播放；离开视口暂停（用户手动暂停则不再自动恢复）
+    if (hasIO && !reduceMotion) {
+      var tio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting && !userPaused) play();
+          else if (!en.isIntersecting) setPlaying(false);
+        });
+      }, { threshold: 0.35 });
+      tio.observe(theater);
+    } else if (!reduceMotion) {
+      play();
+    } else {
+      setPlaying(false);
+    }
+  }
 
   /* ================= 系统动效偏好变化 ================= */
   if (mqReduce && mqReduce.addEventListener) {

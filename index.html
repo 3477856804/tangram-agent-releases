@@ -131,8 +131,11 @@
 
   <!-- ================= 首屏 ================= -->
   <section class="hero" id="top">
-    <div class="hero-atmos" aria-hidden="true">
+    <div class="hero-atmos hero-shards" aria-hidden="true">
       <span class="hero-glow"></span>
+      <span class="shard shard--a"></span>
+      <span class="shard shard--b"></span>
+      <span class="shard shard--c"></span>
       <span class="hero-spot" id="heroSpot"></span>
     </div>
 
@@ -198,7 +201,7 @@
   <section class="band" id="features">
     <div class="wrap">
       <p class="eyebrow" data-reveal>能力</p>
-      <h2 class="sec-title" data-reveal>为你的整个数字生活而造</h2>
+      <h2 class="sec-title" data-reveal data-split>为你的整个数字生活而造</h2>
       <p class="sec-sub" data-reveal data-delay="80">从整理一堆资料，到跑完一段代码、把结果发出去——整件事都在你的电脑上完成。</p>
 
       <div class="stats" data-reveal data-delay="150">
@@ -338,15 +341,59 @@
   <section class="band band--white" id="tour">
     <div class="wrap wrap--narrow">
       <p class="eyebrow" data-reveal>产品走查</p>
-      <h2 class="sec-title" data-reveal>把檀阁瑞木用起来</h2>
-      <p class="sec-sub" data-reveal data-delay="80">从设定第一个目标，到看着它被完成——一段四分钟的完整走查。</p>
-      <a class="watch" href="#download" data-reveal data-delay="140" aria-label="观看产品走查">
-        <span class="watch-glow" aria-hidden="true"></span>
-        <span class="watch-play" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
-        </span>
-        <span class="watch-meta"><b>产品走查</b><em>4:08 · 中文字幕</em></span>
-      </a>
+      <h2 class="sec-title" data-reveal data-split>把檀阁瑞木用起来</h2>
+      <p class="sec-sub" data-reveal data-delay="80">从设定第一个目标，到看着它被完成——一段十八秒的界面演示，没有旁白，只保留操作本身。</p>
+
+      <!-- data-muse：填入 muse.ai 分享链接（https://muse.ai/embed/…）后，点击播放会自动切换为 muse.ai 播放器 -->
+      <div class="theater is-paused" id="theater" data-reveal data-delay="140" data-muse="">
+        <div class="theater-frame" id="theaterFrame">
+          <div class="theater-glow" aria-hidden="true"></div>
+          <div class="theater-stage" id="theaterStage" aria-hidden="true">
+            <div class="demo-win">
+              <div class="demo-bar">
+                <span class="demo-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="demo-title">檀阁瑞木 · 目标</span>
+                <span class="demo-chip">端侧</span>
+              </div>
+              <div class="demo-body">
+                <div class="demo-side">
+                  <p class="demo-side-t">今日目标</p>
+                  <div class="demo-task" style="--i:0"><span class="demo-check"></span><span class="demo-task-t">整理下载目录</span><span class="demo-state"><b class="s-run">进行中</b><b class="s-done">完成</b></span></div>
+                  <div class="demo-task" style="--i:1"><span class="demo-check"></span><span class="demo-task-t">汇总上月发票</span><span class="demo-state"><b class="s-run">进行中</b><b class="s-done">完成</b></span></div>
+                  <div class="demo-task" style="--i:2"><span class="demo-check"></span><span class="demo-task-t">生成 CSV 报表</span><span class="demo-state"><b class="s-run">排队中</b><b class="s-done">完成</b></span></div>
+                  <div class="demo-meter"><i></i></div>
+                  <p class="demo-side-f">0 字节上传 · 本机沙箱</p>
+                </div>
+                <div class="demo-chat">
+                  <div class="demo-msg demo-msg--me" style="--i:0">把上个月的发票整理成一份汇总表。</div>
+                  <div class="demo-msg demo-msg--ai" style="--i:1"><span class="demo-av"></span>先扫描「下载」和「桌面」，按月份归档，再把金额汇总成 CSV。</div>
+                  <div class="demo-typing" style="--i:2"><i></i><i></i><i></i></div>
+                  <div class="demo-msg demo-msg--ai" style="--i:3"><span class="demo-av"></span>找到 42 张发票，汇总表已放到桌面；原始文件没有改动。</div>
+                </div>
+              </div>
+              <div class="demo-foot"><span class="demo-pulse"></span>本地沙箱运行中<span class="demo-spark" aria-hidden="true"></span></div>
+            </div>
+          </div>
+          <button class="theater-big" id="theaterBig" type="button" aria-label="播放界面演示">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </button>
+        </div>
+        <div class="theater-bar">
+          <button class="tbtn" id="theaterToggle" type="button" aria-label="播放演示">
+            <svg class="ic-pause" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M7 5h3.2v14H7zM13.8 5H17v14h-3.2z"/></svg>
+            <svg class="ic-play" viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+          </button>
+          <div class="theater-track" aria-hidden="true"><span class="theater-fill" id="theaterFill"></span></div>
+          <span class="theater-time">18s · 循环演示</span>
+          <button class="tbtn" id="theaterRestart" type="button" aria-label="重新播放演示">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 1 2.3 5.6"/><path d="M4 5v5h5"/></svg>
+          </button>
+          <button class="tbtn" id="theaterFs" type="button" aria-label="全屏播放">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M15 4h5v5M9 20H4v-5"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="theater-note" data-reveal data-delay="200">界面动画演示 · 无声 · 端侧运行，不上传任何文件</p>
     </div>
   </section>
 
@@ -354,7 +401,7 @@
   <section class="band" id="learn">
     <div class="wrap">
       <p class="eyebrow" data-reveal>延伸阅读</p>
-      <h2 class="sec-title" data-reveal>了解它是怎么做到的</h2>
+      <h2 class="sec-title" data-reveal data-split>了解它是怎么做到的</h2>
       <p class="sec-sub" data-reveal data-delay="80">我们为什么这样设计，以及它靠什么赢得你的信任。</p>
 
       <div class="cards">
@@ -384,7 +431,7 @@
   <section class="band band--white" id="download">
     <div class="wrap">
       <p class="eyebrow" data-reveal>下载</p>
-      <h2 class="sec-title" data-reveal>装上就能用</h2>
+      <h2 class="sec-title" data-reveal data-split>装上就能用</h2>
       <p class="sec-sub" data-reveal data-delay="80" id="buildMeta">链接始终指向最新构建，App 内会自动检查更新。</p>
 
       <div class="dl-grid">
@@ -434,11 +481,62 @@
     </div>
   </section>
 
+  <!-- ================= 社区 ================= -->
+  <section class="band band--ink" id="community">
+    <div class="wrap">
+      <p class="eyebrow" data-reveal>社区</p>
+      <h2 class="sec-title" data-reveal data-split>来群里聊聊</h2>
+      <p class="sec-sub" data-reveal data-delay="80">安装踩坑、功能建议、想看的下一步，都可以直接丢进群里；测试版与更新说明也会先在群内同步。</p>
+
+      <div class="community-grid">
+        <article class="qq-card" data-reveal data-delay="120" data-tilt>
+          <div class="qq-qr">
+            <img src="assets/qq.svg" alt="檀阁瑞木官方 QQ 交流群二维码" width="216" height="216" loading="lazy" decoding="async">
+            <span class="qq-scan" aria-hidden="true"></span>
+            <span class="qq-corner qq-corner--tl" aria-hidden="true"></span>
+            <span class="qq-corner qq-corner--tr" aria-hidden="true"></span>
+            <span class="qq-corner qq-corner--bl" aria-hidden="true"></span>
+            <span class="qq-corner qq-corner--br" aria-hidden="true"></span>
+          </div>
+          <div class="qq-copy">
+            <span class="qq-live"><i aria-hidden="true"></i>官方 QQ 群</span>
+            <h3>扫码进群</h3>
+            <p>手机长按识别二维码，或用 QQ「扫一扫」。群里可以直接提问题，也可以先说清楚你用的系统与版本。</p>
+          </div>
+        </article>
+
+        <div class="cway-list">
+          <a class="cway" href="https://github.com/3477856804/tangram-agent-releases/releases" data-reveal data-delay="180">
+            <span class="cway-ic" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14"/></svg>
+            </span>
+            <span class="cway-tx"><b>下载与发布记录</b><span>每次构建的安装包与变更说明</span></span>
+            <span class="cway-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="cway" href="#faq" data-reveal data-delay="240">
+            <span class="cway-ic" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.2 9a3 3 0 1 1 4.6 2.5c-.9.6-1.8 1.2-1.8 2.5"/><path d="M12 17.5h.01"/><circle cx="12" cy="12" r="9"/></svg>
+            </span>
+            <span class="cway-tx"><b>先看常见问题</b><span>安装、模型与隐私的高频疑问</span></span>
+            <span class="cway-arrow" aria-hidden="true">→</span>
+          </a>
+          <a class="cway" href="#download" data-reveal data-delay="300">
+            <span class="cway-ic" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8m-4-4h8"/></svg>
+            </span>
+            <span class="cway-tx"><b>装到自己的电脑上</b><span>五个平台，一个安装包的距离</span></span>
+            <span class="cway-arrow" aria-hidden="true">→</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- ================= 问答 ================= -->
   <section class="band" id="faq">
     <div class="wrap wrap--narrow">
       <p class="eyebrow" data-reveal>问答</p>
-      <h2 class="sec-title" data-reveal>你可能想问的</h2>
+      <h2 class="sec-title" data-reveal data-split>你可能想问的</h2>
       <div class="faq" data-reveal data-delay="80">
         <details><summary>真的不需要联网吗？<i aria-hidden="true"></i></summary><div class="faq-body"><p>下载安装包需要联网。装好之后，模型推理、文件处理、沙箱运行全部在本机完成，断网可用；只有你主动让它访问网页时才需要网络。</p></div></details>
         <details><summary>我的文件会被上传吗？<i aria-hidden="true"></i></summary><div class="faq-body"><p>不会。推理在本机进行，记忆以普通文件形式存在本地，你可以随时打开查看或删除。发送邮件、上传附件这类动作会在执行前单独向你确认。</p></div></details>
@@ -464,6 +562,7 @@
     <nav class="foot-links" aria-label="页脚导航">
       <a href="#features">能力</a>
       <a href="#download">下载</a>
+      <a href="#community">社区</a>
       <a href="#faq">问答</a>
       <a href="https://github.com/3477856804/tangram-agent-releases">发布记录</a>
       <a class="foot-top" href="#top">回到顶部 <span aria-hidden="true">↑</span></a>
@@ -478,6 +577,7 @@
   <a href="#tour" data-spy="tour"><span>走查</span><i></i></a>
   <a href="#learn" data-spy="learn"><span>延伸</span><i></i></a>
   <a href="#download" data-spy="download"><span>下载</span><i></i></a>
+  <a href="#community" data-spy="community"><span>社区</span><i></i></a>
   <a href="#faq" data-spy="faq"><span>问答</span><i></i></a>
 </nav>
 
