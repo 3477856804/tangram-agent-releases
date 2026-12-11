@@ -236,7 +236,7 @@
 .card svg{transition:transform .55s var(--spring,var(--ease))}
 .card:hover svg{transform:translate3d(0,-2px,0) rotate(-5deg)}
 
-/* —— 7 降级 —— */
+/* —— 6 降级 —— */
 @media (max-width:760px){
   .hero-atmos::after{height:26%;opacity:.7}
 }
@@ -298,4 +298,72 @@ section[id]{scroll-margin-top:calc(var(--nav-h,68px) + 14px)}
   .rail a.is-active i::after{animation:none}
   .sec-title::after{transition:none;opacity:.85;transform:none}
   .stat:hover{transform:none}
+}
+
+/* ==========================================================================
+   v7 · 持续动画层：页面各处的「常动」元素
+   全部只写 transform/opacity；全局 reduced-motion 规则会自动停掉这些动画
+   ========================================================================== */
+
+/* —— 1 舞台：自动演示光标——沿界面滑行、按压、继续滑行 —— */
+.stage::before{
+  content:"";position:absolute;z-index:4;left:0;top:0;width:15px;height:15px;
+  pointer-events:none;
+  background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.92),rgba(17,17,18,.88) 44%,rgba(17,17,18,0) 48%);
+  filter:drop-shadow(0 2px 3px rgba(17,17,18,.35));
+  clip-path:polygon(0 0,100% 62%,58% 66%,72% 100%,60% 100%,46% 68%,18% 74%);
+  opacity:0;transform:translate3d(16%,16%,0) scale(.8);
+}
+.stage.is-live::before{animation:demoPath 15s cubic-bezier(.4,0,.2,1) 1.6s infinite}
+@keyframes demoPath{
+  0%{opacity:0;transform:translate3d(16%,16%,0) scale(.8)}
+  6%{opacity:1;transform:translate3d(16%,16%,0) scale(1)}
+  26%{transform:translate3d(58%,30%,0) scale(1)}
+  31%{transform:translate3d(58%,30%,0) scale(.62)}
+  36%{transform:translate3d(58%,30%,0) scale(1)}
+  66%{transform:translate3d(36%,66%,0) scale(1)}
+  71%{transform:translate3d(36%,66%,0) scale(.62)}
+  76%{transform:translate3d(36%,66%,0) scale(1)}
+  90%{opacity:1;transform:translate3d(64%,54%,0) scale(1)}
+  96%,100%{opacity:0;transform:translate3d(70%,58%,0) scale(.8)}
+}
+
+/* —— 2 功能行：浅蓝描边光沿边框缓行 —— */
+.feat{position:relative}
+.feat::after{
+  content:"";position:absolute;inset:0;border-radius:var(--r-xl);pointer-events:none;
+  background:conic-gradient(from var(--fa,0deg),transparent 0 76%,rgba(0,100,212,.14) 86%,rgba(0,100,212,.30) 93%,transparent 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;padding:1px;
+  animation:edgeRun 11s linear infinite;
+}
+@keyframes edgeRun{to{--fa:360deg}}
+@property --fa{syntax:"<angle>";inherits:false;initial-value:0deg}
+
+/* —— 3 深色带：让用户操作的三步更醒目 —— */
+.cway-ic{animation:icPulse 3.8s var(--ease) infinite}
+.cway:nth-child(2) .cway-ic{animation-delay:1.2s}
+.cway:nth-child(3) .cway-ic{animation-delay:2.4s}
+@keyframes icPulse{0%,100%{transform:translate3d(0,0,0)}8%{transform:translate3d(0,-3px,0)}16%{transform:translate3d(0,0,0)}}
+
+/* —— 4 终端提示符微闪 + 下载卡：系统标签轻抬 —— */
+.cway-tx b{transition:transform .5s var(--spring,var(--ease))}
+.cway:hover .cway-tx b{transform:translate3d(1px,0,0)}
+.dl-os{transition:transform .45s var(--spring,var(--ease))}
+.dl:hover .dl-os{transform:translate3d(0,-1px,0)}
+
+/* —— 5 主按钮：右缘脉冲点（和按钮掠光同节奏） —— */
+.btn-blue::before{
+  content:"";position:absolute;top:50%;right:11px;width:5px;height:5px;margin-top:-2.5px;
+  border-radius:50%;background:rgba(255,255,255,.85);
+  animation:btnDot 5.6s var(--ease) 1.6s infinite;
+}
+@keyframes btnDot{0%,58%{opacity:0;transform:scale(.4)}66%{opacity:1;transform:scale(1)}74%{opacity:0;transform:scale(.4)}100%{opacity:0}}
+
+/* —— 6 降级（有全局核弹，这里只做静态兜底） —— */
+@media (prefers-reduced-motion:reduce){
+  .stage::before{display:none}
+  .feat::after{display:none}
+  .btn-blue::before{display:none}
 }
