@@ -29,6 +29,7 @@ TGA 闭源应用的公开**构建产物**通道，同时承载官网静态页面
   - v5.1 动感层：首屏网格上一道 9.6 秒一轮的扫描光（`heroScan`）；字带整体横向掠光（`kSweep`）与分隔点依次呼吸（`dotPulse`）；右侧导轨随滚动生长的进度线（`--rp`，复用既有 rAF，不新增循环）；现场感脚注前的活点（`dotLive`）；卡片图标悬停轻挑。全部只写 `transform/opacity`。
   - v6 精度层：章节眉标用 CSS 计数器补 `01–06` 编号（零 DOM 改动）；标题下方一条 48px 渐隐发丝线随揭示画出（`scaleX`）；导轨当前项圆点外扩一圈脉冲（`dotRing`）；卡片顶沿加受光内高光；数值条悬停轻抬；新增 `:focus-visible` 焦点环、品牌蓝选区、`scroll-margin-top` 锚点落位。样式表净增约 2.6 KB，未新增文件。
   - v7 持续动画层：舞台新增一枚自动演示光标沿界面滑行、两处按压、末段淡出（`demoPath`，15 秒一轮无限循环）；功能区每行边框一道浅蓝描边光缓行一周（`edgeRun` 11s，`conic-gradient` + `@property --fa` 角度注册，不支持的浏览器静默降级为常亮局部光）；深色带三步渠道图标错峰脉冲（`icPulse`，延迟 1.2s/2.4s）；主按钮右缘一枚与掠光同节奏的脉冲点（`btnDot` 5.6s）；终端标题 b 标签与下载系统标签悬停轻移。全部只写 `transform/opacity`，样式表净增约 3.4 KB，未新增文件。
+  - v8 微光层：数值条数字表面一道缓缓流过的品牌蓝光（复用 `barFlow`，渐隐文字有 `@supports` 守卫，不支持则保持原色）；六处章节眉标蓝点错峰呼吸（复用 `dotPulse`，偶数分节反相，与 v4 氛围光斑交替严格对齐）；页脚极淡蓝／暖双色光斑缓慢漂移（复用 `auroraB` 38s，页脚巨型字标视差沿用既有 rAF）；吸底快捷条按钮掠光与主按钮同款错相（复用 `sheen` 3.8s 错相）。同时清掉两个无引用的剧场残留 keyframes（`footSpark`/`playRing`）。全部复用既有 keyframes，零 JS 改动，未新增文件。
   - 全部动效只写 `transform / opacity / 颜色 / 背景位移`，单一 `requestAnimationFrame` 队列；新增层不参与布局。
 - 性能取舍：整页不使用 `backdrop-filter`（仅顶栏与吸底条启用）、无 SVG 位移滤镜、无 canvas 粒子、无常驻 3D 合成层（仅交互时置 `perspective`）；首屏光晕合并为单层；离屏动效（首屏、跑马灯）自动暂停；`will-change` 收敛为 `auto`。
 - 首屏加载：关键样式内联 + `preload` 提示 CSS/JS，`dns-prefetch`/`preconnect` 预连 `api.github.com`，样式表保持同步阻塞以避免换装跳版（CLS）。
