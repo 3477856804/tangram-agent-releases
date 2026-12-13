@@ -403,3 +403,74 @@ section[id]{scroll-margin-top:calc(var(--nav-h,68px) + 14px)}
   transform:translateX(-120%);
   animation:sheen 5.6s 3.8s var(--ease) infinite;
 }
+
+/* ============================================================
+   v9 增量动效层（flow.js）—— 与 v8 动效并存，互不覆盖
+   ------------------------------------------------------------
+   ① 下载卡片悬停流光  ② 首屏徽标呼吸光环
+   ③ 光标彗尾 canvas   ④ 下载区实时测速徽标
+   全部遵守 prefers-reduced-motion。
+   ============================================================ */
+
+/* ① 下载卡片悬停流光（仅 hover 触发，非常驻） */
+.dl[data-shine]{position:relative;overflow:hidden}
+.dl[data-shine]::after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:linear-gradient(105deg,transparent 38%,rgba(0,100,212,.10) 50%,transparent 62%);
+  transform:translateX(-120%);opacity:0;
+}
+.dl[data-shine]:hover::after{
+  animation:flowShine .95s var(--ease) 1;
+}
+@keyframes flowShine{
+  0%{transform:translateX(-120%);opacity:0}
+  25%{opacity:1}
+  100%{transform:translateX(120%);opacity:0}
+}
+
+/* ② 首屏徽标呼吸光环 */
+.flow-halo{
+  position:absolute;left:50%;top:50%;width:88px;height:88px;margin:-44px 0 0 -44px;
+  border-radius:50%;border:1px solid rgba(0,100,212,.28);pointer-events:none;
+  animation:flowHalo 3.6s var(--ease-out) infinite;
+}
+@keyframes flowHalo{
+  0%{transform:scale(1);opacity:.55}
+  70%{transform:scale(1.55);opacity:0}
+  100%{transform:scale(1.55);opacity:0}
+}
+
+/* ③ 光标彗尾 canvas */
+.flow-comet{
+  position:fixed;inset:0;z-index:9000;pointer-events:none;
+  mix-blend-mode:multiply;
+}
+
+/* ④ 下载区实时测速徽标 */
+.flow-speed{
+  display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+  padding:7px 13px 7px 11px;border-radius:999px;
+  background:rgba(0,100,212,.06);border:1px solid rgba(0,100,212,.16);
+  color:var(--muted);font-size:12.5px;font-weight:550;letter-spacing:-.002em;
+  font-variant-numeric:tabular-nums;
+}
+.flow-speed-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--blue);flex:none;
+  box-shadow:0 0 0 0 rgba(0,100,212,.45);
+  animation:flowSpeedPulse 2.4s var(--ease-out) infinite;
+}
+@keyframes flowSpeedPulse{
+  0%{box-shadow:0 0 0 0 rgba(0,100,212,.45)}
+  70%{box-shadow:0 0 0 9px rgba(0,100,212,0)}
+  100%{box-shadow:0 0 0 0 rgba(0,100,212,0)}
+}
+.flow-speed-text b{color:var(--blue);font-weight:700}
+.flow-speed.is-testing .flow-speed-dot{animation-duration:.9s}
+
+/* 降级：系统减弱动效偏好时全部旁路 */
+@media (prefers-reduced-motion: reduce){
+  .dl[data-shine]::after{animation:none!important}
+  .flow-halo{display:none!important}
+  .flow-comet{display:none!important}
+  .flow-speed-dot{animation:none!important}
+}

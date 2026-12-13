@@ -28,4 +28,4 @@
   Cache-Control: public, max-age=60
 
 /dl/*
-  Cache-Control: no-store
+  Cache-Control: public, max-age=3600
