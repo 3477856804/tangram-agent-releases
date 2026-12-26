@@ -474,3 +474,87 @@ section[id]{scroll-margin-top:calc(var(--nav-h,68px) + 14px)}
   .flow-comet{display:none!important}
   .flow-speed-dot{animation:none!important}
 }
+/* ============================================================
+   v10 增量层 · 光影细节（在 v9 基础上追加，不改既有规则）
+   新增 keyframes：checkPop / faqNumIn / pillBob / toastIn / dlArrowSlide
+   全部只写 transform/opacity/颜色；@media(prefers-reduced-motion) 全量旁路
+   ============================================================ */
+@keyframes v10CheckPop{0%{transform:scale(.2);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes v10FaqNumIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@keyframes v10PillBob{0%,100%{transform:translateY(0)}50%{transform:translateY(2.5px)}}
+@keyframes v10ToastIn{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes v10ArrowSlide{0%{transform:translate(-4px,3px);opacity:0}45%{transform:translate(0,0);opacity:1}100%{transform:translate(3px,-3px);opacity:0}}
+
+/* 1) 统计数字悬停轻抬 + 品牌蓝映射 */
+.stat{transition:transform .3s var(--ease),color .3s var(--ease)}
+.stat b{transition:color .3s var(--ease)}
+.stat:hover{transform:translate3d(0,-2px,0)}
+.stat:hover b{color:var(--blue)}
+
+/* 2) 了解详情箭头持续微引动（错峰半拍，延续 emojiBob/wordUp 节奏） */
+.learn-pill svg{animation:v10PillBob 2.2s 2.4s ease-in-out infinite}
+.learn-pill:hover svg{animation-play-state:paused;transform:translateY(3px)}
+
+/* 3) FAQ 问题编号 01–05（CSS 计数器，零 DOM 改动） */
+.faq{counter-reset:v10faq}
+.faq details{counter-increment:v10faq}
+.faq summary::before{content:"0" counter(v10faq);flex:none;font-size:12px;font-weight:650;letter-spacing:.08em;color:var(--muted-2);font-variant-numeric:tabular-nums;margin-right:14px;min-width:22px;animation:v10FaqNumIn .5s var(--ease-out) both}
+.faq details[open] summary::before{color:var(--blue)}
+
+/* 4) FAQ 悬停整行轻移 */
+.faq summary{transition:color .2s,transform .3s var(--ease)}
+.faq summary:hover{transform:translateX(3px)}
+
+/* 5) 平台选择器选项弹出勾选标 */
+.picker-menu li[aria-selected="true"]::before{content:"✓";margin-right:8px;font-size:12.5px;font-weight:700;color:var(--blue);animation:v10CheckPop .32s var(--ease-out) both}
+.picker-menu li[aria-selected="true"] span{color:var(--blue)}
+
+/* 6) Toast 重现弹入（与 .toast.is-on 的 opacity/translate 过渡叠加为弹入曲线） */
+.toast.is-on{animation:v10ToastIn .38s var(--ease-out)}
+
+/* 7) 页脚链接发丝下划线从左画出 */
+.foot-links a{position:relative;background:none}
+.foot-links a::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;background:currentColor;transform:scaleX(0);transform-origin:0 50%;opacity:.4;transition:transform .28s var(--ease),opacity .28s var(--ease)}
+.foot-links a:hover::after{transform:scaleX(1);opacity:.7}
+.foot-top::after{content:none!important}
+
+/* 8) 下载卡主行动箭头斜向滑入 */
+.dl-go span{transition:translate .3s var(--ease),transform .3s var(--ease),opacity .3s var(--ease)}
+.dl:hover .dl-go span{animation:v10ArrowSlide .55s var(--ease-out)}
+
+/* 9) 页脚水印 TANGRAM 描边再淡一档，弱化存在感、突出正文 */
+.foot-mark{-webkit-text-stroke:1px rgba(17,17,18,.062)}
+
+/* 10) 吸底快捷条小屏留白 */
+@media (max-width:640px){
+  .quick{bottom:calc(14px + env(safe-area-inset-bottom,0px))}
+}
+
+/* 动效减弱偏好：v10 层全部旁路 */
+@media (prefers-reduced-motion: reduce){
+  .learn-pill svg{animation:none}
+  .faq summary::before{animation:none}
+  .faq summary:hover{transform:none}
+  .faq summary{transition:color .2s}
+  .picker-menu li[aria-selected="true"]::before{animation:none}
+  .toast.is-on{animation:none}
+  .foot-links a::after{transition:none}
+  .dl:hover .dl-go span{animation:none}
+  .stat,.stat b{transition:none}
+  .stat:hover{transform:none}
+}
+
+/* 11) v10 顶栏滚动收缩：高度 68→62px 平滑过渡 + 渐显投影
+      （内联关键样式在文档顺序上靠后、同特异性会覆盖，故用 .nav.nav 提升特异性） */
+.nav.nav{height:calc(68px - var(--nav-s,0)*6px);box-shadow:0 8px 30px -20px rgba(17,17,18,calc(var(--nav-s,0)*.55))}
+.nav{transition:border-color .35s var(--ease),background .35s var(--ease),box-shadow .35s var(--ease)}
+
+/* 12) v10 深色带星点：JS 生成 12 颗，三色错峰呼吸 */
+.v10-star{position:absolute;width:2.5px;height:2.5px;border-radius:50%;background:var(--sc,#fff);opacity:0;pointer-events:none;animation:v10StarBreath var(--sd,8s) ease-in-out infinite}
+@keyframes v10StarBreath{0%,100%{opacity:0;transform:scale(.6)}50%{opacity:.85;transform:scale(1.15)}}
+
+/* v10 动效减弱偏好补充 */
+@media (prefers-reduced-motion: reduce){
+  .v10-star{display:none}
+  .nav.nav{height:68px}
+}

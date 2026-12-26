@@ -1,6 +1,8 @@
 # Cloudflare Pages 响应头
-# 站点为静态页面 + Pages Functions，无指纹文件名，缓存策略按「短缓存 + 校验」保守处理
-
+# v10 缓存策略：HTML/JSON 短缓存必须校验（内容常变）；
+# CSS/JS 无指纹文件名，用 ?v= 查询串破坏缓存，配 immutable 长缓存；
+# 品牌图片内容稳定，长缓存 immutable。
+# 安全头
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: SAMEORIGIN
@@ -15,10 +17,10 @@
   Cache-Control: public, max-age=0, must-revalidate
 
 /*.css
-  Cache-Control: public, max-age=600, must-revalidate
+  Cache-Control: public, max-age=31536000, immutable
 
 /*.js
-  Cache-Control: public, max-age=600, must-revalidate
+  Cache-Control: public, max-age=31536000, immutable
 
 /assets/*
   Cache-Control: public, max-age=604800

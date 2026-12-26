@@ -114,6 +114,7 @@
   var progress = $('progress') ? $('progress').firstElementChild : null;
   var progressScale = 0;
   var footShift = 0;
+  var navS = -1; /* v10：顶栏收缩系数 */
 
   /* ================= 离屏动画暂停（省电、少占 GPU） ================= */
   if (hasIO) {
@@ -352,7 +353,12 @@
     ticking = false;
     var y = window.pageYOffset || document.documentElement.scrollTop || 0;
 
-    if (nav) nav.classList.toggle('is-scrolled', y > 8);
+    if (nav) {
+      nav.classList.toggle('is-scrolled', y > 8);
+      /* v10：0–1 收缩系数，驱动顶栏高度与投影 */
+      var ns = Math.round(clamp((y - 4) / 90, 0, 1) * 50) / 50;
+      if (ns !== navS) { navS = ns; nav.style.setProperty('--nav-s', ns.toFixed(2)); }
+    }
 
     if (progress) {
       var h = docH - vh;
@@ -525,6 +531,31 @@
       setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 700);
     });
   });
+
+
+  /* ================= v10 增量层（追加，不改动上方 v9 逻辑） ================= */
+  /* 深色带星点：一次性生成 12 颗，白／蓝／暖三色错峰呼吸；离屏暂停复用 .is-off 机制 */
+  (function () {
+    var inkBand10 = document.querySelector('.band--ink');
+    if (!inkBand10 || reduceMotion || !hasIO) return;
+    var frag = document.createDocumentFragment();
+    var cols = [[255,255,255], [150,193,255], [255,205,150]];
+    for (var si = 0; si < 12; si++) {
+      var st = document.createElement('span');
+      st.className = 'v10-star';
+      st.setAttribute('aria-hidden', 'true');
+      var c = cols[si % 3];
+      st.style.cssText =
+        'left:' + (4 + Math.random() * 92).toFixed(1) + '%;' +
+        'top:' + (8 + Math.random() * 84).toFixed(1) + '%;' +
+        'animation-delay:' + (Math.random() * 8).toFixed(2) + 's;' +
+        'animation-duration:' + (6 + Math.random() * 6).toFixed(2) + 's;' +
+        '--sc:rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',.85)';
+      frag.appendChild(st);
+    }
+    inkBand10.appendChild(frag);
+    offIO.observe(inkBand10);
+  })();
 
   /* ================= 系统动效偏好变化 ================= */
   if (mqReduce && mqReduce.addEventListener) {

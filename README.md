@@ -31,13 +31,14 @@ TGA 闭源应用的公开**构建产物**通道，同时承载官网静态页面
   - v7 持续动画层：舞台新增一枚自动演示光标沿界面滑行、两处按压、末段淡出（`demoPath`，15 秒一轮无限循环）；功能区每行边框一道浅蓝描边光缓行一周（`edgeRun` 11s，`conic-gradient` + `@property --fa` 角度注册，不支持的浏览器静默降级为常亮局部光）；深色带三步渠道图标错峰脉冲（`icPulse`，延迟 1.2s/2.4s）；主按钮右缘一枚与掠光同节奏的脉冲点（`btnDot` 5.6s）；终端标题 b 标签与下载系统标签悬停轻移。全部只写 `transform/opacity`，样式表净增约 3.4 KB，未新增文件。
   - v8 微光层：数值条数字表面一道缓缓流过的品牌蓝光（复用 `barFlow`，渐隐文字有 `@supports` 守卫，不支持则保持原色）；六处章节眉标蓝点错峰呼吸（复用 `dotPulse`，偶数分节反相，与 v4 氛围光斑交替严格对齐）；页脚极淡蓝／暖双色光斑缓慢漂移（复用 `auroraB` 38s，页脚巨型字标视差沿用既有 rAF）；吸底快捷条按钮掠光与主按钮同款错相（复用 `sheen` 3.8s 错相）。同时清掉两个无引用的剧场残留 keyframes（`footSpark`/`playRing`）。全部复用既有 keyframes，零 JS 改动，未新增文件。
   - v9 流动层（新增 `flow.js`）：下载卡片悬停流光（`flowShine`，仅 hover 触发、非常驻）；首屏徽标呼吸光环（`flowHalo`，纯 transform/opacity）；桌面端光标彗尾（轻量 `canvas`，20 点、页面隐藏即停、触屏与减弱偏好旁路）；下载区真实测速徽标（拉 `/dl/android` 2MB 样本计时，失败降级为「边缘加速通道已就绪」）。新增文件 `flow.js`，样式表净增约 1.4 KB。
-  - 全部动效只写 `transform / opacity / 颜色 / 背景位移`，单一 `requestAnimationFrame` 队列；新增层不参与布局。
+  - v10 光影层（在 v9 基础上纯追加，styles.css +3.6 KB、motion.js +1 行声明与同帧写入、index.html +2 行）：顶栏滚动收缩（`--nav-s` 0→1 驱动高度 68→62px 与渐显投影，复用既有单一 rAF，不新增循环）；深色带 12 颗三色星点错峰呼吸（`v10StarBreath`，JS 一次性生成，离屏暂停）；FAQ 问题编号 01–05（CSS 计数器，零 DOM 改动）与悬停整行轻移；统计数字悬停轻抬＋品牌蓝映射；「了解详情」箭头持续微引动（悬停暂停）；平台选择器选中项弹出勾选标（`v10CheckPop`）；Toast 重现弹入（`v10ToastIn`）；页脚链接发丝下划线从左画出；下载卡主行动箭头斜向滑入（`v10ArrowSlide`）；页脚水印描边再淡一档；吸底快捷条小屏安全区留白；`<head>` 增加动效层异常 8s 强制显示揭示元素的兜底保险（正常路径不触发）。全部只写 `transform/opacity/颜色`，`prefers-reduced-motion` 全量旁路。
+  - v10 提速层：`_headers` 将 CSS/JS 缓存从 10 分钟改为一年 `immutable`（无指纹文件名，改用 `?v=10` 查询串破坏缓存，index.html 七处资产引用同步携带版本参数）；新增 `cdn.jsdelivr.net` 预连接（og 图提前建连）。回访加载不再重复下载 CSS/JS。
 - 性能取舍：整页不使用 `backdrop-filter`（仅顶栏与吸底条启用）、无 SVG 位移滤镜、无常驻 3D 合成层（仅交互时置 `perspective`）；首屏光晕合并为单层；离屏动效（首屏、跑马灯）自动暂停；`will-change` 收敛为 `auto`；唯一 canvas 为 v9 光标彗尾（桌面端、稀疏点、空闲即停、减弱偏好关闭）。
 - 下载加速：`/dl/*` 整段请求走 CF 边缘缓存（`cacheEverything` + 固定 `cacheKey`，规避 release 签名 URL 每次变化导致缓存失效），实测 32 KB/s → 12 MB/s；Range 请求（断点续传 / OTA 分片）不缓存、流式透传。
 - 首屏加载：关键样式内联 + `preload` 提示 CSS/JS，`dns-prefetch`/`preconnect` 预连 `api.github.com`，样式表保持同步阻塞以避免换装跳版（CLS）。
 - 社区二维码：`assets/qq.svg`（历史版本资源，矢量描摹，约 52 KB，`loading="lazy"`），来源提交 `03ec6790`。
 - `prefers-reduced-motion` 下动效全部降级为静态，内容完整可读。
-- `_headers` 为 Cloudflare Pages 缓存与安全策略；HTML 短缓存并校验，CSS/JS 10 分钟缓存。
+- `_headers` 为 Cloudflare Pages 缓存与安全策略；HTML 短缓存并校验，CSS/JS 一年 `immutable`（以 `?v=` 查询串破坏缓存）。
 
 下载链接固定指向 `releases/latest`，发版时无需改动官网，页面不展示版本号，只读取安装包大小与构建日期。
 更新公告固定为「已修复已知问题」。
